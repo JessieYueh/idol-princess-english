@@ -6,7 +6,8 @@
  const ident=w=>JSON.stringify([w.kind||'vocab',w.word]);
  const message=document.createElement('p');message.setAttribute('role','status');
  function persist(){try{localStorage.setItem(key,JSON.stringify(records));message.textContent='';return true}catch(e){message.textContent='錯題紀錄無法保存，請確認瀏覽器允許儲存資料。';return false}}
- function remember(w){const id=ident(w),old=records[id];records[id]={word:w.word,kind:w.kind||'vocab',meaning:w.meaning,wrong:w.wrong,count:(Number(old?.count)||0)+1,last:new Date().toISOString()};persist()}
+ function remember(w){const id=ident(w),old=records[id];records[id]={word:w.word,kind:w.kind||'vocab',meaning:w.meaning,wrong:w.wrong,count:(Number(old?.count)||0)+1,last:new Date().toISOString()};return persist()}
+ window.lessonMistakes={remember,showRecords};
  const toolbar=document.createElement('div');toolbar.className='row';
  const makeButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b};
  toolbar.append(makeButton('生字手寫測驗',()=>begin('char')),makeButton('語詞手寫測驗',()=>begin('vocab')),makeButton('形近字選擇測驗',()=>begin('shape')),makeButton('本課錯題紀錄',showRecords));
