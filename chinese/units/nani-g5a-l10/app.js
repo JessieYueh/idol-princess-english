@@ -135,7 +135,7 @@ async function loadFallbackGlyphs(){
   prompt.textContent='請選正確字：'+w.meaning+'（'+w.zhuyin+'）';feedback.textContent='';choices.replaceChildren();
   for(const value of shuffle([w.word,w.wrong])){
    const button=document.createElement('button');button.type='button';button.textContent=value;
-   button.onclick=()=>{if(solved)return;if(value!==w.word){tried=true;button.disabled=true;const saved=window.lessonMistakes?.remember(w);feedback.textContent=(saved?'已加入本課錯題紀錄。':'錯題無法保存，請確認瀏覽器允許儲存資料。')+' 再看看字形：「'+w.word+'」用在「'+w.meaning.replace(/^把「|」補完整。$/g,'')+'」；再試一次。';return}
+   button.onclick=()=>{if(solved)return;if(value!==w.word){tried=true;button.disabled=true;const saved=window.lessonMistakes?.remember(w,'shape');feedback.textContent=(saved?'已加入本課錯題紀錄。':'錯題無法保存，請確認瀏覽器允許儲存資料。')+' 再看看字形：「'+w.word+'」用在「'+w.meaning.replace(/^把「|」補完整。$/g,'')+'」；再試一次。';return}
     solved=true;if(!tried)firstTry++;for(const b of choices.children)b.disabled=true;
     feedback.textContent='答對了！「'+w.word+'」讀 '+w.zhuyin+'；「'+w.wrong+'」字形相近，但不能填在這個詞裡。';next.hidden=false;
    };choices.append(button)
