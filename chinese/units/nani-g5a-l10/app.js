@@ -121,3 +121,27 @@ async function loadFallbackGlyphs(){
   glyphs=d;showFallbackWord();progress();render();updateFontStatus();
  }catch(e){if(!fontReady)$('fontStatus').textContent='範字尚未載入，請按「重新載入字型」再試一次。';}
 }
+
+// 第十課獨立形近字辨認練習；不影響其他課或既有手寫測驗。
+(()=>{
+ const pairs=defaults.filter(w=>w.kind==='char');
+ const progress=$('shapeProgress'),prompt=$('shapePrompt'),choices=$('shapeChoices'),feedback=$('shapeFeedback'),next=$('shapeNext'),restart=$('shapeRestart');
+ let order=[],position=0,firstTry=0,tried=false,solved=false;
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ function show(){
+  if(position>=order.length){progress.textContent='完成 18 組！首次選對 '+firstTry+' / '+order.length+' 組';prompt.textContent='容易混淆的字可以再練一次，或繼續做形近字選擇測驗。';choices.replaceChildren();feedback.textContent='';next.hidden=true;restart.hidden=false;return}
+  const w=pairs[order[position]];tried=false;solved=false;next.hidden=true;restart.hidden=true;
+  progress.textContent='第 '+(position+1)+' / '+order.length+' 組 · 首次選對 '+firstTry+' 組';
+  prompt.textContent='請選正確字：'+w.meaning+'（'+w.zhuyin+'）';feedback.textContent='';choices.replaceChildren();
+  for(const value of shuffle([w.word,w.wrong])){
+   const button=document.createElement('button');button.type='button';button.textContent=value;
+   button.onclick=()=>{if(solved)return;if(value!==w.word){tried=true;button.disabled=true;feedback.textContent='再看看字形：「'+w.word+'」用在「'+w.meaning.replace(/^把「|」補完整。$/g,'')+'」；再試一次。';return}
+    solved=true;if(!tried)firstTry++;for(const b of choices.children)b.disabled=true;
+    feedback.textContent='答對了！「'+w.word+'」讀 '+w.zhuyin+'；「'+w.wrong+'」字形相近，但不能填在這個詞裡。';next.hidden=false;
+   };choices.append(button)
+  }
+ }
+ function reset(){order=shuffle(pairs.map((_,i)=>i));position=0;firstTry=0;show()}
+ next.onclick=()=>{position++;show()};restart.onclick=reset;reset();
+ if(new URLSearchParams(location.search).get('quiz')==='shape-drill')$('shapeDrill').scrollIntoView({block:'start'});
+})();
