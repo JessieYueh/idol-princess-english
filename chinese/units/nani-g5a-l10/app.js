@@ -125,7 +125,7 @@ async function loadFallbackGlyphs(){
 // 第十課獨立形近字辨認練習；不影響其他課或既有手寫測驗。
 (()=>{
  const pairs=defaults.filter(w=>w.kind==='char');
- const progress=$('shapeProgress'),prompt=$('shapePrompt'),choices=$('shapeChoices'),feedback=$('shapeFeedback'),next=$('shapeNext'),restart=$('shapeRestart');
+ const progress=$('shapeProgress'),prompt=$('shapePrompt'),choices=$('shapeChoices'),feedback=$('shapeFeedback'),next=$('shapeNext'),restart=$('shapeRestart'),mistakes=$('shapeMistakes');
  let order=[],position=0,firstTry=0,tried=false,solved=false;
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  function show(){
@@ -135,13 +135,13 @@ async function loadFallbackGlyphs(){
   prompt.textContent='請選正確字：'+w.meaning+'（'+w.zhuyin+'）';feedback.textContent='';choices.replaceChildren();
   for(const value of shuffle([w.word,w.wrong])){
    const button=document.createElement('button');button.type='button';button.textContent=value;
-   button.onclick=()=>{if(solved)return;if(value!==w.word){tried=true;button.disabled=true;feedback.textContent='再看看字形：「'+w.word+'」用在「'+w.meaning.replace(/^把「|」補完整。$/g,'')+'」；再試一次。';return}
+   button.onclick=()=>{if(solved)return;if(value!==w.word){tried=true;button.disabled=true;const saved=window.lessonMistakes?.remember(w);feedback.textContent=(saved?'已加入本課錯題紀錄。':'錯題無法保存，請確認瀏覽器允許儲存資料。')+' 再看看字形：「'+w.word+'」用在「'+w.meaning.replace(/^把「|」補完整。$/g,'')+'」；再試一次。';return}
     solved=true;if(!tried)firstTry++;for(const b of choices.children)b.disabled=true;
     feedback.textContent='答對了！「'+w.word+'」讀 '+w.zhuyin+'；「'+w.wrong+'」字形相近，但不能填在這個詞裡。';next.hidden=false;
    };choices.append(button)
   }
  }
  function reset(){order=shuffle(pairs.map((_,i)=>i));position=0;firstTry=0;show()}
- next.onclick=()=>{position++;show()};restart.onclick=reset;reset();
+ next.onclick=()=>{position++;show()};restart.onclick=reset;mistakes.onclick=()=>window.lessonMistakes?.showRecords();reset();
  if(new URLSearchParams(location.search).get('quiz')==='shape-drill')$('shapeDrill').scrollIntoView({block:'start'});
 })();
