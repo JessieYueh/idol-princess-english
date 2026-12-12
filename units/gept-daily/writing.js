@@ -1,5 +1,7 @@
 const KEY='homework.gept.handwriting.v1';
-const SCALE=1000, MAX_PATHS=200, MAX_POINTS=170;
+const SCALE=1000, MAX_PATHS=200, MAX_POINTS=4096, MAX_BOARD_POINTS=36000;
+// Ink and erasers share this logical plane, independent of canvas size or orientation.
+const LOGICAL_WIDTH=400, LOGICAL_HEIGHT=140;
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,click)=>{const b=make('button',text);b.type='button';b.onclick=click;return b;};
 const savedInTab=new Map();
@@ -19,6 +21,15 @@ function save(key,paths) {
    if(paths.length)localStorage.setItem(key,JSON.stringify(paths));else localStorage.removeItem(key);
    return true;
  } catch {return false;}
+}
+export function appendWritingPoint(line,pair,pointLimit=MAX_POINTS) {
+ const len=line.length;
+ if(Math.hypot(pair[0]-line[len-2],pair[1]-line[len-1])<2)return true;
+ if((len-1)/2>=pointLimit)return false;
+ // Once erased, a corner must stay on the replayed path. Thinning an existing
+ // eraser path removes coverage and can resurrect previously erased ink.
+ line.push(...pair);
+ return true;
 }
 function paint(ctx,paths,w,h) {
  ctx.clearRect(0,0,w,h);
@@ -89,17 +100,17 @@ function card(row,num,date) {
      const width=Math.round(w*dpr),height=Math.round(h*dpr);
      if(canvas.width!==width)canvas.width=width;
      if(canvas.height!==height)canvas.height=height;
-     ctx.setTransform(width/w,0,0,height/h,0,0);
-     paint(ctx,paths,w,h);
+     ctx.setTransform(width/LOGICAL_WIDTH,0,0,height/LOGICAL_HEIGHT,0,0);
+     paint(ctx,paths,LOGICAL_WIDTH,LOGICAL_HEIGHT);
    };
    if(force)render();else frame=requestAnimationFrame(render);
  }
  function buttons() {
    undo.disabled=clear.disabled=!paths.length||Boolean(active);
  }
- function store() {
+ function store(notice='') {
    const persisted=save(key,paths);
-   msg.textContent=persisted?'':'這個瀏覽器暫時無法儲存筆跡，重新載入後可能清空。';
+   msg.textContent=persisted?notice:'這個瀏覽器暫時無法儲存筆跡，重新載入後可能清空。';
    buttons();
  }
  function point(e) {
@@ -110,24 +121,26 @@ function card(row,num,date) {
  function extend(e) {
    const points=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];
    for(const event of points.length?points:[e]){
-     const pair=point(event),line=active.line,len=line.length;
-     if(Math.hypot(pair[0]-line[len-2],pair[1]-line[len-1])<2)continue;
-     // Downsample long unbroken strokes instead of dropping their later endpoints.
-     if(len>=MAX_POINTS*2+1)for(let i=len-4;i>=3;i-=4)line.splice(i,2);
-     line.push(...pair);
+     if(!appendWritingPoint(active.line,point(event),active.pointLimit)){
+       active.full=true;
+       break;
+     }
    }
  }
  function finish(e) {
    if(!active||(e&&e.pointerId!==active.id))return;
    if(e?.type==='pointerup')extend(e);
-   active=null;store();draw();
+   const notice=active.full?'這一筆已達長度上限，抬筆後可以繼續。':'';
+   active=null;store(notice);draw();
  }
  canvas.addEventListener('pointerdown',e=>{
    if(active||e.button!==0||!ctx)return;
-   if(paths.length>=MAX_PATHS){msg.textContent='這題筆跡已滿，可先復原一筆或清除重寫。';return;}
+   const used=paths.reduce((sum,path)=>sum+(path.length-1)/2,0);
+   const pointLimit=Math.min(MAX_POINTS,MAX_BOARD_POINTS-used);
+   if(paths.length>=MAX_PATHS||pointLimit<2){msg.textContent='這題筆跡已滿，可先復原一筆或清除重寫。';return;}
    e.preventDefault();
    const line=[eraser?1:0,...point(e)];
-   paths=[...paths,line];active={id:e.pointerId,line};
+   paths=[...paths,line];active={id:e.pointerId,line,pointLimit,full:false};
    try{canvas.setPointerCapture(e.pointerId);}catch{}
    buttons();draw();
  });
