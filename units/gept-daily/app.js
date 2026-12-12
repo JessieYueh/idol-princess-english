@@ -1,5 +1,6 @@
 import {words} from './words.js';
 import {taipeiDate, dailyIndex, offsetDate, groupFor, optionsFor,PER_DAY} from './schedule.js';
+import {setupWriting} from './writing.js?v=1';
 import {watchSync,recordResult} from '../../scripts/homework-cloud.js';
 
 const $=id=>document.getElementById(id);
@@ -7,7 +8,8 @@ const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textCo
 const button=(text,action)=>{const b=make('button',text);b.type='button';b.onclick=action;return b;};
 let data={},plan={},selected=NaN,today=taipeiDate(),online=false;
 let authPhase=null,dispose=null,watchVersion=0;
-let round=[],pending=new Set(),completed=new Set();
+let round=[],roundDate=null,roundVersion=0,pending=new Set(),completed=new Set();
+const writing=setupWriting($('writing-practice'),$('writing-list'),$('writing-jump'));
 const byWord=new Map(words.map((r,i)=>[r.word,{...r,index:i}]));
 const first=()=>plan.startDate;
 const dayCount=()=>words.length/PER_DAY;
@@ -77,6 +79,13 @@ function renderDay() {
   $('start-quiz').textContent=selected===elapsed?'開始今日小測驗':'做這一天的小測驗';
   $('start-quiz').disabled=!group.length||!online;
   $('start-review').disabled=!review().length||!online;
+  updateWriting(group,hasDays?offsetDate(first(),selected):null);
+}
+function updateWriting(group=groupFor(words,selected),date=first()&&Number.isInteger(selected)?offsetDate(first(),selected):null) {
+ const justFinished=roundDate===date&&round.length===PER_DAY&&completed.size===PER_DAY;
+ const alreadyPracticed=group.length===PER_DAY&&group.every(row=>data[row.word]);
+ if(authPhase==='allowed'&&date&&(justFinished||alreadyPracticed))writing.show(group,date);
+ else writing.hide();
 }
 function roundButtons() {
  $('quiz-questions').querySelectorAll('button[data-word]').forEach(b=>{
@@ -90,19 +99,22 @@ function render() {
 }
 async function submit(row,chosen,feedback) {
   if(!online||pending.has(row.word)||completed.has(row.word))return;
+  const version=roundVersion;
   pending.add(row.word);roundButtons();
   const correct=chosen.word===row.word,attemptedAt=taipeiDate();
   try {
     await recordResult(row.word,correct,attemptedAt);
+    if(version!==roundVersion)return;
     completed.add(row.word);
+    updateWriting();
     feedback.className='feedback '+(correct?'good':'retry');
     feedback.textContent=correct?'✔ 答對了，已加入學會清單。':`再試一次就會更熟！正確意思是「${row.meaning}」，已收到待複習。`;
   }catch{feedback.className='feedback retry';feedback.textContent='這題沒有儲存，請連線後再試。';}
   finally{pending.delete(row.word);roundButtons();}
 }
-function start(rows,label) {
+function start(rows,label,studyDate=null) {
  if(!rows.length||!online||pending.size)return;
- round=rows;completed=new Set();
+ roundVersion++;roundDate=studyDate;round=rows;completed=new Set();
  $('quiz-panel').hidden=false;$('quiz-heading').textContent=label;
  $('quiz-questions').replaceChildren(...round.map(row=>{
    const item=make('div',null,'question');const word=make('h3',row.word);word.lang='en';item.append(word);
@@ -116,12 +128,16 @@ function start(rows,label) {
  }));
  $('quiz-heading').focus();roundButtons();
 }
-function stopRound(){round=[];completed=new Set();$('quiz-panel').hidden=true;$('quiz-questions').replaceChildren();}
+function stopRound(){roundVersion++;roundDate=null;round=[];completed=new Set();$('quiz-panel').hidden=true;$('quiz-questions').replaceChildren();}
 $('study-day').onchange=()=>{selected=Number($('study-day').value);stopRound();renderDay();};
 $('jump-today').onclick=()=>{selected=dailyIndex(first(),today);stopRound();renderDay();};
-$('start-quiz').onclick=()=>start(groupFor(words,selected),'單字小測驗');
+$('start-quiz').onclick=()=>start(groupFor(words,selected),'單字小測驗',offsetDate(first(),selected));
 $('start-review').onclick=()=>start(review().slice(0,5),'待複習單字小測驗');
 $('history-filter').onchange=renderHistory;
+$('writing-jump').querySelector('a').addEventListener('click',event=>{
+ event.preventDefault();const heading=$('writing-title');
+ heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+});
 async function onAccess(phase) {
  if(authPhase===phase)return;
  authPhase=phase;const version=++watchVersion;

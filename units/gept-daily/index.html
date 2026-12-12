@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>每天 5 個英檢單字｜家庭作業</title>
 <link rel="stylesheet" href="../../scripts/homework-style.css">
+<link rel="stylesheet" href="./writing.css?v=1">
 <script src="../../scripts/homework-config.js"></script>
 <script src="../../scripts/homework-access.js" data-required="true"></script>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=writing1"></script>
 </head>
 <body>
 <main>
@@ -31,6 +32,13 @@
 <h2 id="quiz-heading" tabindex="-1">單字小測驗</h2>
 <p class="quiet">選出最符合的中文意思。每題送出後會同步到另一台已核准的裝置。</p>
 <div id="quiz-questions"></div>
+<p id="writing-jump" class="writing-jump" hidden><a href="#writing-title">✍️ 下一關：書寫背單字</a></p>
+</section>
+<section id="writing-practice" class="panel" aria-labelledby="writing-title" hidden>
+<h2 id="writing-title" tabindex="-1">✍️ 書寫背單字</h2>
+<p>看中文，用 Apple Pencil 或手指在空白格寫出英文。寫完再按「看正確拼法」自己對照。</p>
+<p class="quiet small">筆跡只保存在這個瀏覽器，不跨裝置同步；這區不會自動判分。</p>
+<div id="writing-list" class="writing-list"></div>
 </section>
 <section class="panel">
 <h2>我的單字本</h2>
