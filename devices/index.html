@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家長管理裝置｜家庭作業</title>
+<link rel="stylesheet" href="../scripts/homework-style.css">
+<script src="../scripts/homework-config.js"></script>
+<script type="module" src="./admin.js"></script>
+</head>
+<body>
+<main>
+<header class="hero"><p><a href="../">← 回到學習中心</a></p><h1>家長管理裝置</h1><p>只有家長需要 Google 登入。孩子的 iPad 或 iPhone 核准一次後，使用同一個瀏覽器就不用再輸入密碼。</p></header>
+<section class="panel">
+<p id="admin-status" role="status" aria-live="polite">正在確認家長登入…</p>
+<div class="controls"><button type="button" id="admin-in" class="primary" hidden>家長 Google 登入</button><button type="button" id="admin-out" hidden>登出家長管理</button></div>
+<p id="admin-bootstrap" hidden>這個 Google 帳號尚未列為家長。首次設定時，請由 Firebase 專案所有者在後台核對家長帳號。使用者代碼：<code id="admin-uid"></code></p>
+</section>
+<section class="panel" id="admin-device-panel" hidden>
+<h2>核准或停用裝置</h2>
+<p>先在孩子的瀏覽器打開學習網站，取得裝置代碼，再由你貼在這裡。不要核准陌生人提供的代碼。</p>
+<form id="device-form" class="device-set">
+<label>裝置代碼<input id="device-uid" type="text" required minlength="20" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上裝置代碼"></label>
+<label>好辨認的暱稱<input id="device-name" type="text" required maxlength="40" placeholder="例如：家用 iPad"></label>
+<button type="submit" class="primary">核准這台裝置</button>
+</form>
+<p id="device-message" role="status" aria-live="polite"></p>
+<h3>已登記的裝置</h3><div id="device-list"></div>
+</section>
+<section class="panel" id="admin-plan-panel" hidden>
+<h2>啟用英檢單字日曆</h2>
+<p>兩台裝置共用同一個開始日期，以台灣時間每日開放 5 個新字。錯過的日期也能補做。</p>
+<p id="plan-status" role="status" aria-live="polite"></p>
+<form id="plan-form" class="controls" hidden>
+<label for="plan-date">開始日期</label><input id="plan-date" required type="date"><button type="submit" class="primary">啟用單字日曆</button>
+</form>
+</section>
+</main>
+</body>
+</html>

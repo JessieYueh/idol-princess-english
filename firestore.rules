@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function provider() { return request.auth.token.firebase.sign_in_provider; }
+    function parent() {
+      return signedIn() && provider() == 'google.com' &&
+        exists(/databases/$(database)/documents/homeworkAdmins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/homeworkAdmins/$(request.auth.uid)).data.enabled == true;
+    }
+    function approvedDevice() {
+      return signedIn() && provider() == 'anonymous' &&
+        exists(/databases/$(database)/documents/homeworkDevices/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/homeworkDevices/$(request.auth.uid)).data.enabled == true;
+    }
+    function dateFormat(value) {
+      return value is string && value.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}');
+    }
+    function validWord(row, wordId) {
+      return wordId.matches('[a-z][a-z-]{0,39}') &&
+        row.keys().hasOnly(['tries','correct','firstDate','firstResult','updatedAt']) &&
+        row.tries is int && row.tries > 0 && row.tries <= 10000 &&
+        row.correct is bool && row.firstResult is bool && dateFormat(row.firstDate) &&
+        row.updatedAt == request.time;
+    }
+
+    match /homeworkAdmins/{uid} {
+      // Seed via an authorized Firebase Console/Admin SDK only.
+      allow get: if signedIn() && provider() == 'google.com' && request.auth.uid == uid;
+    }
+    match /homeworkDevices/{uid} {
+      allow get: if parent() || (signedIn() && provider() == 'anonymous' && request.auth.uid == uid);
+      allow list: if parent();
+      allow create, update: if parent() && uid.matches('[A-Za-z0-9_-]{20,80}') &&
+        request.resource.data.keys().hasOnly(['name','enabled','updatedAt']) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40 &&
+        request.resource.data.enabled is bool &&
+        request.resource.data.updatedAt == request.time;
+    }
+    match /homework/gept {
+      allow get: if approvedDevice() || parent();
+      allow create: if parent() &&
+        request.resource.data.keys().hasOnly(['startDate','createdAt']) &&
+        dateFormat(request.resource.data.startDate) && request.resource.data.createdAt == request.time;
+      match /words/{wordId} {
+        allow get, list: if approvedDevice() || parent();
+        allow create: if approvedDevice() && validWord(request.resource.data,wordId) &&
+          request.resource.data.tries == 1 &&
+          request.resource.data.correct == request.resource.data.firstResult;
+        allow update: if approvedDevice() && validWord(request.resource.data,wordId) &&
+          request.resource.data.tries == resource.data.tries + 1 &&
+          request.resource.data.firstResult == resource.data.firstResult &&
+          request.resource.data.firstDate == resource.data.firstDate;
+      }
+    }
+  }
+}
