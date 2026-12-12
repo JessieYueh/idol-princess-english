@@ -3,19 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>每天 5 個英檢單字｜家庭作業</title>
+<title>戰鬥陀螺單字擂台｜每天 5 個英檢單字</title>
+<meta name="theme-color" content="#14264c">
+<link rel="icon" href="./arena-top.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../scripts/homework-style.css">
 <link rel="stylesheet" href="./writing.css?v=1">
+<link rel="stylesheet" href="./arena.css?v=1">
 <script src="../../scripts/homework-config.js"></script>
 <script src="../../scripts/homework-access.js" data-required="true"></script>
-<script type="module" src="./app.js?v=writing3-reset1"></script>
+<script type="module" src="./app.js?v=arena1"></script>
 </head>
 <body>
 <main>
-<header class="hero">
-<p><a href="../../">← 回到英文冒險學習中心</a></p>
-<h1>🌱 每天 5 個英檢單字</h1>
-<p>先聽一聽、看看例句，再做小測驗。每天一小步，把熟悉的字慢慢收進單字本。</p>
+<header class="hero arena-hero">
+<div class="arena-intro">
+<p><a class="arena-back" href="../../">← 回到英文冒險學習中心</a></p>
+<p class="arena-tag"><img src="./arena-top.svg" width="26" height="26" alt=""> 戰鬥陀螺單字擂台</p>
+<h1>每天 5 個英檢單字</h1>
+<p class="arena-guide">先聽發音、看例句，再上場挑戰。做完選擇題，還有手寫拼字關。</p>
+</div>
+<figure class="arena-photo"><img src="./arena-battle.webp" width="768" height="511" alt="兩顆戰鬥陀螺在紅色陀螺盤中旋轉碰撞"><figcaption>3・2・1，發射！</figcaption></figure>
 </header>
 <section class="panel" aria-label="進度總覽">
 <p id="sync-status" class="sync-status" role="status" aria-live="polite">正在同步進度…</p>
@@ -30,6 +37,7 @@
 </section>
 <section id="quiz-panel" class="panel" hidden aria-labelledby="quiz-heading">
 <h2 id="quiz-heading" tabindex="-1">單字小測驗</h2>
+<div id="sound-controls"></div>
 <p class="quiet">選出最符合的中文意思。每題送出後會同步到另一台已核准的裝置。</p>
 <div id="quiz-questions"></div>
 <p id="writing-jump" class="writing-jump" hidden><a href="#writing-title">✍️ 下一關：書寫背單字</a></p>
@@ -47,7 +55,7 @@
 <p id="history-empty" class="quiet">做完第一題後，紀錄會顯示在這裡。</p>
 <ul id="history-list" class="results"></ul>
 </section>
-<footer class="quiet small">程度參考：<a href="https://www.lttc.ntu.edu.tw/en/vocabulary" target="_blank" rel="noopener">LTTC 全民英檢初級參考字表</a>。釋義和例句為本練習自編；發音依裝置的英文語音。</footer>
+<footer class="quiet small">程度參考：<a href="https://www.lttc.ntu.edu.tw/en/vocabulary" target="_blank" rel="noopener">LTTC 全民英檢初級參考字表</a>。釋義和例句為本練習自編；發音依裝置的英文語音。<br>陀螺照片：<a href="https://commons.wikimedia.org/wiki/File:Beyblade_tournament.JPG" target="_blank" rel="noopener">Clayton Lenhardt／美國空軍（公有領域，縮圖）</a>。</footer>
 </main>
 </body>
 </html>

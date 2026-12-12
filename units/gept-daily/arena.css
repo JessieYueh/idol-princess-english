@@ -1,0 +1,25 @@
+:root{color:#1b2944;background:#edf2fb}
+.arena-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,.64fr);align-items:center;gap:24px;color:#f5f9ff;background:radial-gradient(ellipse at 18% 0%,#304883,transparent 68%),#14264c;border-color:#14264c;box-shadow:0 8px 24px #172e572b}
+.arena-hero .arena-back{display:inline-flex;align-items:center;min-height:44px;color:#bbecff;text-underline-offset:3px}
+.arena-hero .arena-tag{display:inline-flex;gap:8px;align-items:center;margin:4px 0 10px;color:#ffe09a;font-weight:800;letter-spacing:.08em}
+.arena-tag img{flex:none}
+.arena-hero h1{margin-bottom:10px}
+.arena-guide{color:#e4eeff}
+.arena-photo{margin:0;position:relative;overflow:hidden;border:1px solid #ffd160b0;border-radius:15px;background:#622019}
+.arena-photo img{display:block;width:100%;height:clamp(150px,24vw,225px);object-fit:cover;object-position:55% 54%}
+.arena-photo figcaption{position:absolute;left:10px;bottom:10px;padding:4px 8px;border-radius:6px;background:#14264c;color:#fff5d5;font-size:.85rem;font-weight:800}
+.panel,.word-card{border-color:#c7d4e9}
+.score>div{background:#edf2fd;border-left:3px solid #385ec6}
+.score>div:nth-child(2){border-left-color:#218162}
+.score>div:nth-child(3){border-left-color:#c8611a}
+#daily-title,#quiz-heading,#writing-title{color:#1e3768}
+#daily-title::before,#quiz-heading::before{content:"";display:inline-block;width:23px;height:23px;vertical-align:-3px;margin-inline-end:7px;background:center/contain no-repeat url("./arena-top.svg")}
+.grid .word-card{border-top:3px solid #5474d4}
+.grid .word-card:nth-child(even){border-top-color:#dd7941}
+button,.action{border-color:#617ab4;color:#253e73}
+button:hover,.action:hover{background:#edf2ff}
+button.primary,.action{background:#29499d;border-color:#29499d;color:white}
+button.primary:hover,.action:hover{background:#203e8a}
+#sound-controls:not(:empty){margin-bottom:10px}
+@media(max-width:640px){.arena-hero{grid-template-columns:minmax(0,1fr);gap:14px}.arena-photo img{height:clamp(130px,34vw,182px)}}
+@media(max-width:380px){main{padding-inline:10px}.score{grid-template-columns:repeat(3,minmax(0,1fr));font-size:.82rem}.score>div{padding-inline:6px}}

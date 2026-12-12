@@ -1,6 +1,7 @@
 import {words} from './words.js';
 import {taipeiDate, dailyIndex, offsetDate, groupFor, optionsFor,PER_DAY} from './schedule.js';
 import {setupWriting} from './writing.js?v=3';
+import {setupQuizSound} from './quiz-sound.js?v=1';
 import {watchSync,recordResult} from '../../scripts/homework-cloud.js';
 
 const $=id=>document.getElementById(id);
@@ -10,6 +11,7 @@ let data={},plan={},selected=NaN,today=taipeiDate(),online=false;
 let authPhase=null,dispose=null,watchVersion=0;
 let round=[],roundDate=null,roundVersion=0,pending=new Set(),completed=new Set();
 const writing=setupWriting($('writing-practice'),$('writing-list'),$('writing-jump'));
+const sound=setupQuizSound($('sound-controls')||$('quiz-heading').parentElement);
 const byWord=new Map(words.map((r,i)=>[r.word,{...r,index:i}]));
 const first=()=>plan.startDate;
 const dayCount=()=>words.length/PER_DAY;
@@ -97,16 +99,18 @@ function render() {
   (authPhase==='allowed'?'正在重新連線，暫停寫入新答案。':'正在等待裝置核准…');
  renderDay();renderHistory();roundButtons();
 }
-async function submit(row,chosen,feedback) {
+async function submit(row,chosen,feedback,event) {
   if(!online||pending.has(row.word)||completed.has(row.word))return;
   const version=roundVersion;
   pending.add(row.word);roundButtons();
   const correct=chosen.word===row.word,attemptedAt=taipeiDate();
+  const playOnSave=correct&&event.isTrusted?sound.prepare():null;
   try {
     await recordResult(row.word,correct,attemptedAt);
     if(version!==roundVersion)return;
     completed.add(row.word);
     updateWriting();
+    void playOnSave?.(()=>version===roundVersion&&authPhase==='allowed');
     feedback.className='feedback '+(correct?'good':'retry');
     feedback.textContent=correct?'✔ 答對了，已加入學會清單。':`再試一次就會更熟！正確意思是「${row.meaning}」，已收到待複習。`;
   }catch{feedback.className='feedback retry';feedback.textContent='這題沒有儲存，請連線後再試。';}
@@ -121,7 +125,7 @@ function start(rows,label,studyDate=null) {
    const choices=make('div',null,'choices'), feedback=make('p',null,'feedback');feedback.setAttribute('role','status');
    const part=groupFor(words,Math.floor(byWord.get(row.word).index/PER_DAY));
    for(const choice of optionsFor(part,row)){
-     const b=button(choice.meaning,()=>submit(row,choice,feedback));
+     const b=button(choice.meaning,event=>submit(row,choice,feedback,event));
      b.dataset.word=row.word;choices.append(b);
    }
    item.append(choices,feedback);return item;
