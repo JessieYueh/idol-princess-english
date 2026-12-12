@@ -1,4 +1,4 @@
-// Original Mandarin cue rendered with Kokoro v1.1 zh (Apache-2.0).
+// Original Mandarin cue rendered with Kokoro v1.1 zh (Apache-2.0), brightened for this quiz.
 // https://huggingface.co/onnx-community/Kokoro-82M-v1.1-zh-ONNX
 const PREFERENCE='homework.gept.quiz-sound.v1';
 
@@ -39,7 +39,7 @@ export function setupQuizSound(container) {
  render();container.append(button,preview,status);
 
  function loadVoice(ac) {
-   if(!voiceBuffer)voiceBuffer=fetch(new URL('./gentle-correct.mp3?v=1',import.meta.url))
+   if(!voiceBuffer)voiceBuffer=fetch(new URL('./playful-correct.mp3?v=1',import.meta.url))
      .then(response=>{if(!response.ok)throw new Error('Voice clip not available');return response.arrayBuffer();})
      .then(bytes=>ac.decodeAudioData(bytes))
      .catch(()=>{voiceBuffer=null;return null;});
