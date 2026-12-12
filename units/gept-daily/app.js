@@ -1,6 +1,6 @@
 import {words} from './words.js';
 import {taipeiDate, dailyIndex, offsetDate, groupFor, optionsFor,PER_DAY} from './schedule.js';
-import {setupWriting} from './writing.js?v=2';
+import {setupWriting} from './writing.js?v=3';
 import {watchSync,recordResult} from '../../scripts/homework-cloud.js';
 
 const $=id=>document.getElementById(id);

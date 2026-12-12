@@ -2,6 +2,8 @@ const KEY='homework.gept.handwriting.v1';
 const SCALE=1000, MAX_PATHS=200, MAX_POINTS=4096, MAX_BOARD_POINTS=36000;
 // Ink and erasers share this logical plane, independent of canvas size or orientation.
 const LOGICAL_WIDTH=400, LOGICAL_HEIGHT=140;
+// Match the 3.5 CSS px default stroke in Chinese handwriting practice.
+const INK_WIDTH=3.5;
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,click)=>{const b=make('button',text);b.type='button';b.onclick=click;return b;};
 const savedInTab=new Map();
@@ -31,19 +33,23 @@ export function appendWritingPoint(line,pair,pointLimit=MAX_POINTS) {
  line.push(...pair);
  return true;
 }
-function paint(ctx,paths,w,h) {
- ctx.clearRect(0,0,w,h);
+function paint(ctx,paths,w,h,pixelWidth,pixelHeight) {
+ ctx.setTransform(1,0,0,1,0,0);
+ ctx.clearRect(0,0,pixelWidth,pixelHeight);
  ctx.lineCap=ctx.lineJoin='round';
  for(const path of paths){
    const erases=path[0]===1;
    ctx.globalCompositeOperation=erases?'destination-out':'source-over';
    ctx.strokeStyle=ctx.fillStyle='#113b61';
-   ctx.lineWidth=erases?23:3.7;
-   const x0=path[1]*w/SCALE,y0=path[2]*h/SCALE;
+   // Keep the eraser geometry unchanged so older erased marks stay erased.
+   const drawWidth=erases?LOGICAL_WIDTH:w,drawHeight=erases?LOGICAL_HEIGHT:h;
+   ctx.setTransform(pixelWidth/drawWidth,0,0,pixelHeight/drawHeight,0,0);
+   ctx.lineWidth=erases?23:INK_WIDTH;
+   const x0=path[1]*drawWidth/SCALE,y0=path[2]*drawHeight/SCALE;
    ctx.beginPath();
    if(path.length===3){ctx.arc(x0,y0,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();continue;}
    ctx.moveTo(x0,y0);
-   for(let i=3;i<path.length;i+=2)ctx.lineTo(path[i]*w/SCALE,path[i+1]*h/SCALE);
+   for(let i=3;i<path.length;i+=2)ctx.lineTo(path[i]*drawWidth/SCALE,path[i+1]*drawHeight/SCALE);
    ctx.stroke();
  }
  ctx.globalCompositeOperation='source-over';
@@ -100,8 +106,7 @@ function card(row,num,date) {
      const width=Math.round(w*dpr),height=Math.round(h*dpr);
      if(canvas.width!==width)canvas.width=width;
      if(canvas.height!==height)canvas.height=height;
-     ctx.setTransform(width/LOGICAL_WIDTH,0,0,height/LOGICAL_HEIGHT,0,0);
-     paint(ctx,paths,LOGICAL_WIDTH,LOGICAL_HEIGHT);
+     paint(ctx,paths,w,h,width,height);
    };
    if(force)render();else frame=requestAnimationFrame(render);
  }
