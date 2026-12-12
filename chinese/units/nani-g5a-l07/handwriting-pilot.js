@@ -113,19 +113,31 @@
   if(!a||!b)return Infinity;
   return Math.max(maskDistance(a[0],b[0]),maskDistance(a[1],b[1]));
  }
- async function compareReviewed(image,expected,attempts){
+ const reviewedSignatures=new Map();
+ async function reviewedSignature(attempt){
+  const key=attempt.id;
+  if(key==null)return signature(attempt.image);
+  if(reviewedSignatures.has(key))return reviewedSignatures.get(key);
+  const ink=await signature(attempt.image);
+  if(reviewedSignatures.size>=256)reviewedSignatures.delete(reviewedSignatures.keys().next().value);
+  reviewedSignatures.set(key,ink);
+  return ink;
+ }
+ async function compareReviewed(image,expected,attempts,questionId){
   if(!pilot.has(expected))return null;
+  const examples=attempts.filter(a=>a.questionId===questionId&&a.expected===expected&&
+   (a.grade==='correct'||a.grade==='wrong')&&a.image);
+  if(!examples.length)return null;
   const current=await signature(image);if(!current)return null;
   let correct=Infinity,wrong=Infinity;
-  for(const grade of ['correct','wrong']){
-   for(const a of attempts.filter(a=>a.expected===expected&&a.grade===grade&&a.image).slice(-4)){
-    try{
-     const d=reviewedDistance(current,await signature(a.image));
-     if(grade==='correct')correct=Math.min(correct,d);
-     else wrong=Math.min(wrong,d);
-    }catch{/* Skip an unreadable historical image. */}
-   }
+  for(const a of examples){
+   try{
+    const d=reviewedDistance(current,await reviewedSignature(a));
+    if(a.grade==='correct')correct=Math.min(correct,d);
+    else wrong=Math.min(wrong,d);
+   }catch{/* Skip an unreadable historical image. */}
   }
+  if(wrong<=.080&&wrong-correct<.025)return {status:'reviewed-conflict'};
   return correct<=.080&&wrong-correct>=.025?{status:'reviewed-similar'}:null;
  }
  window.lessonHandwritingPilot={recognize,compareReviewed,supports:word=>pilot.has(word)};
