@@ -57,7 +57,7 @@
       window.dispatchEvent(new CustomEvent('homework-access-change',{detail:phase}));
     };
     if (!config?.enabled) return render({phase:'disabled'});
-    import(new URL('scripts/homework-cloud.js',base)).then(m=>m.watchDevice(render)).catch(()=>render({phase:'error'}));
+    import(new URL('scripts/homework-cloud.js?v=runtime-config1',base)).then(m=>m.watchDevice(render)).catch(()=>render({phase:'error'}));
   };
   document.addEventListener('DOMContentLoaded',mount,{once:true});
 })();

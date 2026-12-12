@@ -1,3 +1,4 @@
+import {loadFirebaseConfig} from './homework-web-config.js?v=1';
 const config = window.HOMEWORK_CONFIG;
 const version = '11.10.0';
 const moduleURL = component => `https://www.gstatic.com/firebasejs/${version}/firebase-${component}.js`;
@@ -6,10 +7,10 @@ export const codePattern = /^[A-Za-z0-9_-]{20,80}$/;
 export function context(role='child') {
   if (contextPromises.has(role)) return contextPromises.get(role);
   const pending = (async () => {
-    if (!config?.enabled || !config.firebase?.projectId) throw new Error('家庭同步尚未啟用。');
-    const [appSDK, authSDK, dbSDK] = await Promise.all(['app','auth','firestore'].map(x=>import(moduleURL(x))));
+    if (!config?.enabled) throw new Error('家庭同步尚未啟用。');
+    const [firebase,appSDK,authSDK,dbSDK]=await Promise.all([loadFirebaseConfig(),...['app','auth','firestore'].map(x=>import(moduleURL(x)))]);
     // Named apps keep the parent Google session and child device session separate.
-    const app=appSDK.initializeApp(config.firebase,'homework-'+role);
+    const app=appSDK.initializeApp(firebase,'homework-'+role);
     const auth=authSDK.getAuth(app);
     const db=dbSDK.getFirestore(app);
     await auth.authStateReady();

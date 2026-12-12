@@ -1,2 +1,2 @@
-// Historical client configuration removed; use the maintained site.
-window.HOMEWORK_CONFIG=Object.freeze({enabled:false,gateAllPages:true});
+// Public feature flags only; the Firebase web client config is served separately.
+window.HOMEWORK_CONFIG=Object.freeze({enabled:true,gateAllPages:true});

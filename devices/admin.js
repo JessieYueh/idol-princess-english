@@ -1,4 +1,4 @@
-import {watchParent,signInParent,signOutParent,approveDevice,setDeviceEnabled,startPlan,codePattern,resetWordProgress} from '../scripts/homework-cloud.js?v=reset1';
+import {watchParent,signInParent,signOutParent,approveDevice,setDeviceEnabled,startPlan,codePattern,resetWordProgress} from '../scripts/homework-cloud.js?v=runtime-config1';
 import {setupProgressReset} from './reset-progress.js?v=1';
 import {taipeiDate,indexOfDate,offsetDate} from '../units/gept-daily/schedule.js';
 const $=id=>document.getElementById(id);

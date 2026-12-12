@@ -2,7 +2,7 @@ import {words} from './words.js';
 import {taipeiDate, dailyIndex, offsetDate, groupFor, optionsFor,PER_DAY} from './schedule.js';
 import {setupWriting} from './writing.js?v=3';
 import {setupQuizSound} from './quiz-sound.js?v=5';
-import {watchSync,recordResult} from '../../scripts/homework-cloud.js';
+import {watchSync,recordResult} from '../../scripts/homework-cloud.js?v=runtime-config1';
 
 const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
