@@ -21,22 +21,47 @@
   return strokes.map(line=>resample(line.map(([x,y])=>[(x-(l+r)/2)/scale,(y-(t+b)/2)/scale])));
  }
  const sample=Object.entries(templates).map(([char,strokes])=>[char,normalize(strokes.map(line=>line.map(([x,y])=>[x,-y])))]);
+ // Compare ink geometry in both directions, so extra ink and missing parts
+ // matter even when the writer joins, splits, or reorders strokes.
+ function segments(lines){
+  return lines.flatMap(line=>line.slice(1).map(([x,y],i)=>{
+   const [a,b]=line[i], dx=x-a, dy=y-b;
+   return [a,b,dx,dy,dx*dx+dy*dy];
+  }));
+ }
+ const shapes=sample.map(([char,lines])=>({char,points:lines.flat(),edges:segments(lines)}));
+ function distance(points,edges){
+  let sum=0;
+  for(const [x,y] of points){
+   let best=Infinity;
+   for(const [a,b,dx,dy,len] of edges){
+    const u=len?Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/len)):0;
+    best=Math.min(best,(x-a-u*dx)**2+(y-b-u*dy)**2);
+   }
+   sum+=best;
+  }
+  return Math.sqrt(sum/points.length);
+ }
  function classify(strokes){
   const ink=normalize(strokes);
-  const scores=sample.filter(([,ref])=>ref.length===ink.length).map(([char,ref])=>{
-   const distances=ref.map((line,i)=>line.reduce((sum,[x,y],j)=>sum+Math.hypot(x-ink[i][j][0],y-ink[i][j][1]),0)/line.length);
-   return {char,mean:distances.reduce((a,b)=>a+b,0)/distances.length,max:Math.max(...distances)};
-  }).sort((a,b)=>a.mean-b.mean);
+  if(!ink.length)return '';
+  const points=ink.flat(),edges=segments(ink);
+  const scores=shapes.map(ref=>{
+   const extra=distance(points,ref.edges),missing=distance(ref.points,edges);
+   return {char:ref.char,score:(extra+missing)/2,extra,missing};
+  }).sort((a,b)=>a.score-b.score);
   const [best,other]=scores;
-  return best&&best.mean<=.095&&best.max<=.23&&(!other||other.mean-best.mean>=.045)?best.char:'';
+  return best.score<=.072&&best.extra<=.10&&best.missing<=.085&&other.score-best.score>=.010&&best.score<=other.score*.78?best.char:'';
  }
  function recognize(strokes,expected){
   if(!pilot.has(expected))return {status:'unavailable'};
   const cells=[[],[]];
   for(const line of strokes){
    if(line.length<2)continue;
-   const col=line[0][0]<260?0:1;
-   if(line.some(([x,y])=>(x<260?0:1)!==col||y<0||y>260))return {status:'uncertain'};
+   let left=Infinity,right=-Infinity;
+   for(const [x] of line){left=Math.min(left,x);right=Math.max(right,x)}
+   const col=(left+right)/2<260?0:1;
+   if((col===0&&right>282)||(col===1&&left<238))return {status:'uncertain'};
    cells[col].push(line);
   }
   const chars=cells.map(classify);
