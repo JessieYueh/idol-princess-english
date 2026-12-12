@@ -143,6 +143,7 @@
  }
  let ids=[],pos=0,type='char',correct=0,recorded=false,points=[],drawing=false,revealed=false,pendingCount=0;
  function recognitionMessage(result){
+  if(result.status==='reviewed-similar')return '筆跡與家長先前確認答對的作答相似';
   if(result.status==='match')return '初步辨識為「'+result.text+'」，與答案相符';
   if(result.status==='different')return '初步辨識為「'+result.text+'」，與答案不同';
   return result.status==='uncertain'?'筆跡無法確認，待家長核對':'本題尚未開放自動辨識';
@@ -181,6 +182,13 @@
     byId('feedback').textContent='正在儲存手寫原稿…';
     try{
      const image=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Canvas export failed'))));
+     if(recognition.status!=='match'&&window.lessonHandwritingPilot?.supports(w.word)){
+      try{
+       const history=await accessAttempts('readonly',store=>store.getAll());
+       const comparison=await window.lessonHandwritingPilot.compareReviewed(image,w.word,history);
+       if(comparison)recognition=comparison;
+      }catch{/* Save the submission even when comparison is unavailable. */}
+     }
      await accessAttempts('readwrite',store=>store.add({
       questionId:ident(w),question,expected:w.word,time,image,recognition,grade:'pending',mastered:false
      }));

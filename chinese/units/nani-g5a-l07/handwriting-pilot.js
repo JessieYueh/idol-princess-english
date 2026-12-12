@@ -69,5 +69,64 @@
   const text=chars.join('');
   return {status:text===expected?'match':'different',text};
  }
- window.lessonHandwritingPilot={recognize,supports:word=>pilot.has(word)};
+ // Reviewed samples stay on the device. A resemblance is a hint, not a grade.
+ function inkSignature(imageData,width,height){
+  const result=[];
+  for(let side=0;side<2;side++){
+   const points=[];let l=width,r=0,t=height,b=0;
+   for(let y=0;y<height;y++)for(let x=side*width/2;x<(side+1)*width/2;x++){
+    const k=(y*width+x)*4;
+    if(imageData[k+3]<80||imageData[k+2]-imageData[k+1]<17||imageData[k]-imageData[k+1]<8||imageData[k+1]>165)continue;
+    points.push([x,y]);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+   }
+   if(points.length<24||r-l<12||b-t<12)return null;
+   const scale=Math.max(r-l,b-t),mask=new Set();
+   for(const [x,y] of points){
+    const gx=Math.round(16+30*(x-(l+r)/2)/scale),gy=Math.round(16+30*(y-(t+b)/2)/scale);
+    mask.add(gy*32+gx);
+   }
+   result.push(Array.from(mask,k=>[k%32,k>>5]));
+  }
+  return result;
+ }
+ async function signature(blob){
+  const url=URL.createObjectURL(blob);
+  try{
+   const img=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url});
+   const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,160,160);
+   return inkSignature(ctx.getImageData(0,0,160,160).data,160,160);
+  } finally {URL.revokeObjectURL(url)}
+ }
+ function maskDistance(a,b){
+  function oneWay(a,b){
+   let sum=0;
+   for(const [x,y] of a){let min=64;
+    for(const [u,v] of b){const d=(x-u)**2+(y-v)**2;if(d<min)min=d;if(!min)break}
+    sum+=min;
+   }
+   return Math.sqrt(sum/a.length)/30;
+  }
+  return (oneWay(a,b)+oneWay(b,a))/2;
+ }
+ function reviewedDistance(a,b){
+  if(!a||!b)return Infinity;
+  return Math.max(maskDistance(a[0],b[0]),maskDistance(a[1],b[1]));
+ }
+ async function compareReviewed(image,expected,attempts){
+  if(!pilot.has(expected))return null;
+  const current=await signature(image);if(!current)return null;
+  let correct=Infinity,wrong=Infinity;
+  for(const grade of ['correct','wrong']){
+   for(const a of attempts.filter(a=>a.expected===expected&&a.grade===grade&&a.image).slice(-4)){
+    try{
+     const d=reviewedDistance(current,await signature(a.image));
+     if(grade==='correct')correct=Math.min(correct,d);
+     else wrong=Math.min(wrong,d);
+    }catch{/* Skip an unreadable historical image. */}
+   }
+  }
+  return correct<=.080&&wrong-correct>=.025?{status:'reviewed-similar'}:null;
+ }
+ window.lessonHandwritingPilot={recognize,compareReviewed,supports:word=>pilot.has(word)};
 })();
