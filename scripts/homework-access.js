@@ -3,7 +3,8 @@
   const base = new URL('../',document.currentScript.src);
   const config=window.HOMEWORK_CONFIG;
   const standalone=Boolean(document.currentScript.dataset.required);
-  if (!standalone && !config?.gateAllPages) return;
+  const siteEntry=document.currentScript.hasAttribute('data-site-entry');
+  if (!siteEntry && !standalone && !config?.gateAllPages) return;
   const html=document.documentElement;
   html.dataset.homeworkCheck='on';
   const css=document.createElement('style');
@@ -23,6 +24,8 @@
     const gate=document.createElement('div');gate.id='homework-access';
     gate.innerHTML='<section aria-labelledby="homework-access-title"><h1 id="homework-access-title">🌿 家庭作業通行證</h1><p id="homework-access-status" role="status" aria-live="polite">正在確認這個瀏覽器的裝置授權…</p><div id="homework-access-code" hidden><label for="homework-access-uid">把這串裝置代碼交給家長：</label><input id="homework-access-uid" type="text" readonly><button type="button" id="homework-copy">複製裝置代碼</button></div><a id="homework-parent-link">家長管理裝置</a><a id="homework-back-link">回到學習中心</a><button type="button" id="homework-retry" hidden>重新確認</button></section>';
     document.body.prepend(gate);
+    const loading=document.getElementById('homework-loading');
+    if(loading)loading.hidden=true;
     const find=id=>gate.querySelector('#'+id);
     find('homework-parent-link').href=new URL('devices/',base);
     const home=find('homework-back-link');
