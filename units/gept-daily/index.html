@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每天 5 個英檢單字｜家庭作業</title>
+<link rel="stylesheet" href="../../scripts/homework-style.css">
+<script src="../../scripts/homework-config.js"></script>
+<script src="../../scripts/homework-access.js" data-required="true"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<main>
+<header class="hero">
+<p><a href="../../">← 回到英文冒險學習中心</a></p>
+<h1>🌱 每天 5 個英檢單字</h1>
+<p>先聽一聽、看看例句，再做小測驗。每天一小步，把熟悉的字慢慢收進單字本。</p>
+</header>
+<section class="panel" aria-label="進度總覽">
+<p id="sync-status" class="sync-status" role="status" aria-live="polite">正在同步進度…</p>
+<div class="score"><div><strong id="n-practiced">0</strong>做過測驗</div><div><strong id="n-mastered">0</strong>學會的字</div><div><strong id="n-review">0</strong>待複習</div></div>
+</section>
+<section class="panel">
+<div class="controls"><label for="study-day">練習日期</label><select id="study-day"></select><button id="jump-today" type="button">回今天</button></div>
+<h2 id="daily-title" style="margin:12px 0">今日單字</h2>
+<p id="daily-empty" class="quiet" hidden></p>
+<div id="word-grid" class="grid"></div>
+<div class="controls" style="margin-top:14px"><button id="start-quiz" class="primary" type="button" disabled>開始今日小測驗</button><button id="start-review" type="button" disabled>練習待複習單字</button></div>
+</section>
+<section id="quiz-panel" class="panel" hidden aria-labelledby="quiz-heading">
+<h2 id="quiz-heading" tabindex="-1">單字小測驗</h2>
+<p class="quiet">選出最符合的中文意思。每題送出後會同步到另一台已核准的裝置。</p>
+<div id="quiz-questions"></div>
+</section>
+<section class="panel">
+<h2>我的單字本</h2>
+<label for="history-filter">顯示：</label>
+<select id="history-filter"><option value="all">所有練過的</option><option value="mastered">已學會</option><option value="review">待複習</option></select>
+<p id="history-empty" class="quiet">做完第一題後，紀錄會顯示在這裡。</p>
+<ul id="history-list" class="results"></ul>
+</section>
+<footer class="quiet small">程度參考：<a href="https://www.lttc.ntu.edu.tw/en/vocabulary" target="_blank" rel="noopener">LTTC 全民英檢初級參考字表</a>。釋義和例句為本練習自編；發音依裝置的英文語音。</footer>
+</main>
+</body>
+</html>
