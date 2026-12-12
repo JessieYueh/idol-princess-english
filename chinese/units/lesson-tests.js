@@ -84,6 +84,7 @@
      const label=document.createElement('p');
      const grades={pending:'待家長確認',correct:'家長確認答對',wrong:'家長確認寫錯'};
      label.textContent=date+' · '+grades[attempt.grade]+' · '+attempt.question+' · 正解：'+attempt.expected;
+     if(attempt.recognition)label.textContent+=' · '+recognitionMessage(attempt.recognition);
      const image=document.createElement('img');
      const url=URL.createObjectURL(attempt.image);
      image.onload=image.onerror=()=>URL.revokeObjectURL(url);
@@ -141,6 +142,11 @@
   archive.append(makeButton('返回練習',()=>{archive.hidden=true}));
  }
  let ids=[],pos=0,type='char',correct=0,recorded=false,points=[],drawing=false,revealed=false,pendingCount=0;
+ function recognitionMessage(result){
+  if(result.status==='match')return '初步辨識為「'+result.text+'」，與答案相符';
+  if(result.status==='different')return '初步辨識為「'+result.text+'」，與答案不同';
+  return result.status==='uncertain'?'筆跡無法確認，待家長核對':'本題尚未開放自動辨識';
+ }
  let quizRevision=0;
  const area=document.createElement('div');byId('options').after(area);
  function begin(kind,selected){stopWriting();archive.hidden=true;type=kind;ids=selected||data.words.map((w,i)=>i).filter(i=>kind==='shape'?data.words[i].kind==='char':(data.words[i].kind||'vocab')===kind);if(!ids.length)return;pos=0;correct=0;pendingCount=0;panel('quiz');show()}
@@ -168,13 +174,15 @@
    revealed=true;
    reveal.disabled=true;
    if(usesParentReview){
+    let recognition={status:'unavailable'};
+    if(window.lessonHandwritingPilot){try{recognition=window.lessonHandwritingPilot.recognize(points,w.word)}catch{recognition={status:'uncertain'}}}
     const question=byId('question').textContent;
     const time=new Date().toISOString();
     byId('feedback').textContent='正在儲存手寫原稿…';
     try{
      const image=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Canvas export failed'))));
      await accessAttempts('readwrite',store=>store.add({
-      questionId:ident(w),question,expected:w.word,time,image,grade:'pending',mastered:false
+      questionId:ident(w),question,expected:w.word,time,image,recognition,grade:'pending',mastered:false
      }));
     }catch(error){
      if(revision!==quizRevision||byId('quiz').hidden)return;
@@ -185,7 +193,7 @@
     }
     if(revision!==quizRevision||byId('quiz').hidden)return;
     pendingCount++;
-    byId('feedback').textContent='手寫原稿已保存，待家長確認。';
+    byId('feedback').textContent='手寫原稿已保存。'+(window.lessonHandwritingPilot?recognitionMessage(recognition)+'；':'')+'待家長確認。';
     byId('next').hidden=false;
    }else yes.hidden=no.hidden=false;
    answer.textContent='正確答案：'+annotatedWord(w);
@@ -206,7 +214,7 @@
   const undone=[];
   const undo=makeButton('復原',()=>{if(!revealed&&!drawing&&points.length){undone.push(points.pop());draw();reveal.disabled=!points.some(s=>s.length>1)}}),redo=makeButton('重做',()=>{if(!revealed&&!drawing&&undone.length){points.push(undone.pop());draw();reveal.disabled=!points.some(s=>s.length>1)}});
   canvas.addEventListener('pointerdown',()=>{if(drawing)undone.length=0});
-  const tip=document.createElement('p');tip.className='hint';tip.textContent=usesParentReview?'交卷時會先保存手寫原稿，再顯示答案。家長可以在測驗裡按「查看手寫作答與錯題」核對。':'寫完按「對答案」，由自己或家長核對後標記；不自動判斷字形。';area.append(canvas,undo,redo,clear,reveal,answer,yes,no,tip);draw();
+  const tip=document.createElement('p');tip.className='hint';tip.textContent=usesParentReview?'交卷時會先保存手寫原稿，再顯示答案。家長可以在測驗裡按「查看手寫作答與錯題」核對。':'寫完按「對答案」，由自己或家長核對後標記；不自動判斷字形。';if(usesParentReview&&window.lessonHandwritingPilot?.supports(w.word)){const badge=document.createElement('p');badge.className='badge';badge.textContent='本題支援自動辨識試用';area.append(badge)}area.append(canvas,undo,redo,clear,reveal,answer,yes,no,tip);draw();
  }
  byId('next').onclick=()=>{if(++pos<ids.length)show();else{panel('result');area.replaceChildren();byId('score').textContent=pendingCount?`本次已交卷 ${pendingCount} 題，待家長確認。`:`本次答對 ${correct} / ${ids.length} 題`;byId('review').replaceChildren(pendingCount?makeButton('查看手寫作答與錯題',showHandwritingReview):makeButton('查看本課錯題紀錄',showRecords));byId('retry').hidden=type==='mistakes'&&!ids.some(i=>records[ident(data.words[i])]);if(byId('retryWrong'))byId('retryWrong').hidden=true}};
  byId('retry').onclick=()=>{const remaining=type==='mistakes'?ids.filter(i=>records[ident(data.words[i])]):ids.slice();if(remaining.length)begin(type,remaining)};
