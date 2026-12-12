@@ -1,4 +1,6 @@
-// Original retro success cue, synthesized locally; no game recordings or audio downloads.
+// Mandarin voice rendered for this page with Piper (huayan x_low), pitch/EQ adjusted.
+// Model: https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/x_low
+// Keep the original retro cue as a fallback when the voice audio cannot load.
 const PREFERENCE='homework.gept.quiz-sound.v1';
 const CUE=[
  {at:0, hz:659.25, length:.075},
@@ -11,7 +13,7 @@ const CUE=[
 export function setupQuizSound(container) {
  const Ctor=window.AudioContext||window.webkitAudioContext;
  if(!container||typeof Ctor!=='function')return {prepare:()=>null};
- let enabled=true, revision=0, context=null, output=null;
+ let enabled=true, revision=0, context=null, output=null, voiceBuffer=null;
  try{enabled=localStorage.getItem(PREFERENCE)!=='off';}catch{}
  const button=document.createElement('button');
  button.type='button';button.className='quiz-sound-toggle';
@@ -39,6 +41,24 @@ export function setupQuizSound(container) {
  });
  render();container.append(button);
 
+ function loadVoice(ac) {
+   if(!voiceBuffer)voiceBuffer=fetch(new URL('./correct-voice.mp3?v=1',import.meta.url))
+     .then(response=>{if(!response.ok)throw new Error('Voice clip not available');return response.arrayBuffer();})
+     .then(bytes=>ac.decodeAudioData(bytes))
+     .catch(()=>{voiceBuffer=null;return null;});
+   return voiceBuffer;
+ }
+ function playVoice(buffer) {
+   if(!buffer){play();return;}
+   stopCue();
+   const clip=context.createBufferSource(), out=context.createGain();
+   out.gain.value=.78;clip.buffer=buffer;
+   clip.connect(out);out.connect(context.destination);output=out;
+   clip.addEventListener('ended',()=>{
+     clip.disconnect();out.disconnect();if(output===out)output=null;
+   },{once:true});
+   clip.start();
+ }
  function play() {
    stopCue();
    const ac=context,t0=ac.currentTime+.013;
@@ -75,9 +95,12 @@ export function setupQuizSound(container) {
        context??=new Ctor();
        const ready=context.state==='running'?Promise.resolve(true):
         Promise.resolve(context.resume()).then(()=>true,()=>false);
+       const clip=loadVoice(context);
        return async (stillCurrent=()=>true)=>{
          try{
-           if(await ready&&enabled&&revision===preparedAt&&context.state==='running'&&stillCurrent())play();
+           if(!await ready)return;
+           const buffer=await clip;
+           if(enabled&&revision===preparedAt&&context.state==='running'&&stillCurrent())playVoice(buffer);
          }catch{}
        };
      }catch{return null;}
