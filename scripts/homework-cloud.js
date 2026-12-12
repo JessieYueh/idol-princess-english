@@ -60,22 +60,27 @@ export async function recordResult(word, correct, date) {
 }
 export async function watchParent(onState,onError) {
   const {auth,db,a,d}=await context('parent');
-  let stopAdmin=()=>{},stopList=()=>{},stopPlan=()=>{};
+  let stopAdmin=()=>{},stopList=()=>{},stopPlan=()=>{},stopWords=()=>{};
   return a.onAuthStateChanged(auth,user=>{
-    stopAdmin();stopList();stopPlan();
+    stopAdmin();stopList();stopPlan();stopWords();
     if(!user)return onState({phase:'signed-out'});
     onState({phase:'checking',uid:user.uid});
     stopAdmin=d.onSnapshot(d.doc(db,'homeworkAdmins',user.uid),{includeMetadataChanges:true},s=>{
-      stopList();stopPlan();
+      stopList();stopPlan();stopWords();
       if(s.metadata.fromCache)return onState({phase:'checking',uid:user.uid});
       if(s.data()?.enabled!==true)return onState({phase:'unlisted',uid:user.uid});
-      const status={phase:'parent',uid:user.uid,devices:null,plan:null};
+      const status={phase:'parent',uid:user.uid,devices:null,plan:null,words:null,wordsOnline:false};
       const emit=()=>onState({...status});
       emit();
       stopList=d.onSnapshot(d.collection(db,'homeworkDevices'),x=>{
         status.devices=x.docs.map(device=>({uid:device.id,...device.data()}));emit();
       },onError);
       stopPlan=d.onSnapshot(d.doc(db,'homework','gept'),x=>{status.plan=x.data()??{};emit();},onError);
+      stopWords=d.onSnapshot(d.collection(db,'homework','gept','words'),{includeMetadataChanges:true},x=>{
+        status.words=Object.fromEntries(x.docs.map(doc=>[doc.id,doc.data()]));
+        status.wordsOnline=!x.metadata.fromCache;
+        emit();
+      },error=>{status.wordsOnline=false;emit();onError(error);});
     },onError);
   });
 }
@@ -103,4 +108,15 @@ export async function startPlan(startDate) {
     if((await tx.get(ref)).exists())throw new Error('單字日曆已啟用，不會重設已有進度。');
     tx.set(ref,{startDate,createdAt:d.serverTimestamp()});
   });
+}
+
+export async function resetWordProgress(words) {
+  const ids=[...new Set(words)];
+  if(!ids.length||ids.length>200||ids.some(id=>typeof id!=='string'||!(/^[a-z][a-z-]{0,39}$/).test(id))) {
+    throw new Error('請選擇有效的單字。');
+  }
+  const {db,d}=await context('parent');
+  const batch=d.writeBatch(db);
+  for(const id of ids)batch.delete(d.doc(db,'homework','gept','words',id));
+  return batch.commit();
 }

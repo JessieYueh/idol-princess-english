@@ -45,6 +45,8 @@ service cloud.firestore {
         dateFormat(request.resource.data.startDate) && request.resource.data.createdAt == request.time;
       match /words/{wordId} {
         allow get, list: if approvedDevice() || parent();
+        // Parents can reset selected practice records; child devices cannot delete them.
+        allow delete: if parent();
         allow create: if approvedDevice() && validWord(request.resource.data,wordId) &&
           request.resource.data.tries == 1 &&
           request.resource.data.correct == request.resource.data.firstResult;

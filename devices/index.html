@@ -6,7 +6,10 @@
 <title>家長管理裝置｜家庭作業</title>
 <link rel="stylesheet" href="../scripts/homework-style.css">
 <script src="../scripts/homework-config.js"></script>
-<script type="module" src="./admin.js"></script>
+<script type="module" src="./admin.js?v=reset1"></script>
+<style>
+#progress-list{display:grid;gap:.25rem;margin:.75rem 0} .progress-row{display:flex;align-items:center;min-height:44px;gap:.45rem;padding:0 .5rem;border-radius:10px;background:#eff7f4} .progress-row input{width:22px;height:22px;flex:none;accent-color:#0e675c}
+</style>
 </head>
 <body>
 <main>
@@ -34,6 +37,17 @@
 <form id="plan-form" class="controls" hidden>
 <label for="plan-date">開始日期</label><input id="plan-date" required type="date"><button type="submit" class="primary">啟用單字日曆</button>
 </form>
+</section>
+
+<section class="panel" id="admin-progress-panel" hidden>
+<h2>重設單字練習紀錄</h2>
+<p>勾選想重新練習的單字，只會清除這些單字在 iPad 和 iPhone 上的選擇題紀錄，不會刪除手寫筆跡。</p>
+<p id="progress-connection" hidden>目前未連線，暫時無法重設。</p>
+<form id="progress-form">
+<div id="progress-list" role="group" aria-label="選擇要重新練習的單字"></div>
+<button type="submit" id="progress-reset" disabled>重新練習選取的單字</button>
+</form>
+<p id="progress-message" role="status" aria-live="polite"></p>
 </section>
 </main>
 </body>

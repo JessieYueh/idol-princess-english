@@ -1,6 +1,6 @@
 import {words} from './words.js';
 import {taipeiDate, dailyIndex, offsetDate, groupFor, optionsFor,PER_DAY} from './schedule.js';
-import {setupWriting} from './writing.js?v=1';
+import {setupWriting} from './writing.js?v=2';
 import {watchSync,recordResult} from '../../scripts/homework-cloud.js';
 
 const $=id=>document.getElementById(id);
@@ -148,7 +148,11 @@ async function onAccess(phase) {
    const stop=await watchSync(state=>{
      if(version!==watchVersion)return;
      online=state.online;
-     if(online){data=state.words;plan=state.plan;}
+     if(online){
+       // A parent reset can arrive while either child device still has this quiz open.
+       if(round.some(row=>Object.hasOwn(data,row.word)&&!Object.hasOwn(state.words,row.word)))stopRound();
+       data=state.words;plan=state.plan;
+     }
      render();
    },()=>{if(version===watchVersion){online=false;render();}});
    if(version===watchVersion)dispose=stop;else stop();
