@@ -6,7 +6,7 @@
  const homework=window.lessonHomework||[];
  function questions(){return [...data.words,...homework]}
  const ident=w=>JSON.stringify([w.kind||'vocab',w.number||w.word]);
- // Legacy local marks are private; static worksheets never import learner results.
+ // Old imports remain on this browser. Public worksheet questions carry no learner results.
  const worksheetMarks=new Set(Array.isArray(records.homeworkImported)?records.homeworkImported.filter(id=>typeof id==='string'):[]);
  const markedFromWorksheet=w=>w.kind==='homework'&&worksheetMarks.has(ident(w));
  const duplicateHomework=w=>w.kind==='homework'&&w.answerType==='word'&&w.answer.join('')===w.word&&
@@ -167,7 +167,7 @@
   const items=Object.entries(records).filter(([,r])=>r&&typeof r.word==='string');
   archive.append(makeButton('重練本課錯題',()=>{const bank=questions();const ids=bank.map((w,i)=>i).filter(i=>records[ident(bank[i])]);if(ids.length)begin('mistakes',ids)}));
   if(!items.length){const p=document.createElement('p');p.textContent='目前沒有錯題。';archive.append(p)}
-  for(const [id,r] of items){const row=document.createElement('p'),label=document.createElement('span');label.textContent=`${r.word} · ${isShapeMistake(r)?'形近字選字':r.kind==='char'?'生字手寫':r.kind==='homework'?'作業補充':'語詞手寫'} · 需複習 ${r.count} 次 `;if((r.kind==='homework'&&worksheetMarks.has(id)))addHomeworkStar(label);row.append(label,makeButton('移除這題',()=>{if(confirm('確定已熟練，要移除此題紀錄嗎？')){delete records[id];persist();showRecords()}}));archive.append(row)}
+  for(const [id,r] of items){const row=document.createElement('p'),label=document.createElement('span');label.textContent=`${r.word} · ${isShapeMistake(r)?'形近字選字':r.kind==='char'?'生字手寫':r.kind==='homework'?'作業補充':'語詞手寫'} · 需複習 ${r.count} 次 `;if(r.kind==='homework'&&worksheetMarks.has(id))addHomeworkStar(label);row.append(label,makeButton('移除這題',()=>{if(confirm('確定已熟練，要移除此題紀錄嗎？')){delete records[id];persist();showRecords()}}));archive.append(row)}
   archive.append(makeButton('返回練習',()=>{archive.hidden=true}));
  }
  let ids=[],pos=0,type='char',correct=0,recorded=false,points=[],drawing=false,revealed=false,pendingCount=0;
