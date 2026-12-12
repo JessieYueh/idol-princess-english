@@ -14,6 +14,121 @@
  const makeButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b};
  toolbar.append(makeButton('生字手寫測驗',()=>begin('char')),makeButton('語詞手寫測驗',()=>begin('vocab')),makeButton('形近字選擇測驗',()=>begin('shape')),makeButton('本課錯題紀錄',showRecords));
  byId('practice').prepend(toolbar,message);
+ const parentSettings=byId('handwritingReview');
+ const usesParentReview=Boolean(parentSettings);
+ const reviewStatus=document.createElement('p');
+ reviewStatus.setAttribute('role','status');
+ let database;
+ function reviewDatabase(){
+  if(!database)database=new Promise((resolve,reject)=>{
+   const request=indexedDB.open('chinese-handwriting-review:'+location.pathname.replace(/index\.html$/,'').replace(/\/$/,''),1);
+   request.onupgradeneeded=()=>request.result.createObjectStore('attempts',{keyPath:'id',autoIncrement:true});
+   request.onsuccess=()=>{
+    const db=request.result;
+    db.onversionchange=()=>{db.close();database=null};
+    resolve(db);
+   };
+   request.onerror=()=>reject(request.error);
+  }).catch(error=>{database=null;throw error});
+  return database;
+ }
+ async function accessAttempts(mode,operation){
+  const db=await reviewDatabase();
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('attempts',mode);
+   const request=operation(tx.objectStore('attempts'));
+   tx.oncomplete=()=>resolve(request.result);
+   tx.onabort=()=>reject(tx.error);
+  });
+ }
+ let reviewRevision=0;
+ async function showHandwritingReview(){
+  const revision=++reviewRevision;
+  panel('practice');
+  parentSettings.closest('details').open=true;
+  archive.hidden=true;
+  parentArchive.hidden=false;
+  parentArchive.replaceChildren(reviewStatus);
+  reviewStatus.textContent='讀取作答紀錄中…';
+  try{
+   const attempts=await accessAttempts('readonly',store=>store.getAll());
+   if(revision!==reviewRevision)return;
+   reviewStatus.textContent=attempts.length?'紀錄保存在這台裝置的同一個瀏覽器。':'目前沒有已交卷的手寫紀錄。';
+   const groups=new Map();
+   for(const attempt of attempts.reverse()){
+    if(!groups.has(attempt.questionId))groups.set(attempt.questionId,[]);
+    groups.get(attempt.questionId).push(attempt);
+   }
+   for(const [questionId,items] of groups){
+    const latest=items[0];
+    const pending=items.some(item=>item.grade==='pending');
+    const needsPractice=items.some(item=>item.grade==='wrong'&&!item.mastered);
+    const group=document.createElement('details');
+    group.open=pending||needsPractice;
+    const heading=document.createElement('summary');
+    heading.textContent=latest.expected+' · '+(pending?'待家長確認':needsPractice?'待複習':items.some(item=>item.mastered)?'已掌握':'已確認')+' · '+items.length+' 次作答';
+    group.append(heading);
+    if(needsPractice&&!pending)group.append(makeButton('標記已掌握',()=>updateReview(group,store=>{
+     const request=store.getAll();
+     request.onsuccess=()=>{
+      const current=request.result.filter(item=>item.questionId===questionId);
+      if(current.some(item=>item.grade==='pending'))return;
+      for(const item of current){
+       if(item.grade==='wrong'&&!item.mastered)store.put({...item,mastered:true});
+      }
+     };
+     return request;
+    })));
+    const index=data.words.findIndex(w=>ident(w)===questionId);
+    if(needsPractice&&index>=0)group.append(makeButton('重練這題',()=>begin(data.words[index].kind||'vocab',[index])));
+    for(const attempt of items){
+     const row=document.createElement('article');
+     const date=new Date(attempt.time).toLocaleString('zh-TW');
+     const label=document.createElement('p');
+     const grades={pending:'待家長確認',correct:'家長確認答對',wrong:'家長確認寫錯'};
+     label.textContent=date+' · '+grades[attempt.grade]+' · '+attempt.question+' · 正解：'+attempt.expected;
+     const image=document.createElement('img');
+     const url=URL.createObjectURL(attempt.image);
+     image.onload=image.onerror=()=>URL.revokeObjectURL(url);
+     image.src=url;
+     image.alt='交卷時的手寫原稿';
+     image.loading='lazy';
+     image.style.cssText='display:block;width:min(100%,220px);height:auto;border:1px solid #e3bbd4;margin:6px 0';
+     row.append(label,image);
+     for(const [grade,caption] of [['correct','確認答對'],['wrong','確認寫錯']]){
+      const button=makeButton(caption,()=>updateReview(row,store=>{
+       const request=store.get(attempt.id);
+       request.onsuccess=()=>{
+        const current=request.result;
+        if(current&&current.grade!==grade)store.put({...current,grade,mastered:false});
+       };
+       return request;
+      }));
+      button.disabled=attempt.grade===grade;
+      row.append(button);
+     }
+     group.append(row);
+    }
+    parentArchive.append(group);
+   }
+  }catch(error){
+   if(revision===reviewRevision)reviewStatus.textContent='無法讀取手寫作答紀錄，請確認瀏覽器允許儲存資料。';
+  }
+ }
+ async function updateReview(container,operation){
+  const buttons=Array.from(container.querySelectorAll('button:not(:disabled)'));
+  buttons.forEach(button=>{button.disabled=true});
+  try{
+   await accessAttempts('readwrite',operation);
+   await showHandwritingReview();
+  }catch(error){
+   buttons.forEach(button=>{button.disabled=false});
+   reviewStatus.textContent='確認結果沒有存下來，請再試一次。';
+  }
+ }
+ const parentArchive=document.createElement('div');
+ parentArchive.hidden=true;
+ if(usesParentReview)parentSettings.append(makeButton('查看手寫作答與錯題',showHandwritingReview),parentArchive);
  const archive=document.createElement('section');archive.hidden=true;byId('practice').before(archive);
  function showRecords(){panel('practice');archive.hidden=false;archive.replaceChildren();const h=document.createElement('h2');h.textContent='本課錯題紀錄';archive.append(h);const note=document.createElement('p');note.textContent='答對後仍保留，熟練後可自行移除。紀錄保存在此裝置的瀏覽器。';archive.append(note);
   const items=Object.entries(records).filter(([,r])=>r&&typeof r.word==='string');
@@ -22,11 +137,12 @@
   for(const [id,r] of items){const row=document.createElement('p'),label=document.createElement('span');label.textContent=`${r.word} · ${isShapeMistake(r)?'形近字選字':r.kind==='char'?'生字手寫':'語詞手寫'} · 需複習 ${r.count} 次 `;row.append(label,makeButton('移除這題',()=>{if(confirm('確定已熟練，要移除此題紀錄嗎？')){delete records[id];persist();showRecords()}}));archive.append(row)}
   archive.append(makeButton('返回練習',()=>{archive.hidden=true}));
  }
- let ids=[],pos=0,type='char',correct=0,recorded=false,points=[],drawing=false,revealed=false;
+ let ids=[],pos=0,type='char',correct=0,recorded=false,points=[],drawing=false,revealed=false,pendingCount=0;
+ let quizRevision=0;
  const area=document.createElement('div');byId('options').after(area);
- function begin(kind,selected){stopWriting();archive.hidden=true;type=kind;ids=selected||data.words.map((w,i)=>i).filter(i=>kind==='shape'?data.words[i].kind==='char':(data.words[i].kind||'vocab')===kind);if(!ids.length)return;pos=0;correct=0;panel('quiz');show()}
+ function begin(kind,selected){stopWriting();archive.hidden=true;parentArchive.hidden=true;type=kind;ids=selected||data.words.map((w,i)=>i).filter(i=>kind==='shape'?data.words[i].kind==='char':(data.words[i].kind||'vocab')===kind);if(!ids.length)return;pos=0;correct=0;pendingCount=0;panel('quiz');show()}
  function markWrong(w,practice){if(!recorded){remember(w,practice);recorded=true}}
- function show(){const w=data.words[ids[pos]],shapeChoice=type==='shape'||(type==='mistakes'&&isShapeMistake(w));recorded=false;revealed=false;points=[];drawing=false;byId('options').replaceChildren();area.replaceChildren();byId('feedback').textContent='';byId('next').hidden=true;byId('quizProgress').textContent=`第 ${pos+1} / ${ids.length} 題`;
+ function show(){const revision=++quizRevision;const w=data.words[ids[pos]],shapeChoice=type==='shape'||(type==='mistakes'&&isShapeMistake(w));recorded=false;revealed=false;points=[];drawing=false;byId('options').replaceChildren();area.replaceChildren();byId('feedback').textContent='';byId('next').hidden=true;byId('quizProgress').textContent=`第 ${pos+1} / ${ids.length} 題`;
   byId('quizBadge').textContent='② '+{char:'生字測驗',vocab:'語詞測驗',shape:'形近字測驗',mistakes:'錯題重練'}[type];
   byId('question').textContent=shapeChoice?'選出正確的字：'+w.meaning+(pronunciationFor(w)?'（'+pronunciationFor(w)+'）':''):'請手寫：'+w.meaning;
   if(!shapeChoice&&w.kind==='char'){
@@ -44,7 +160,34 @@
   }
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-label','測驗手寫區');canvas.style.cssText='width:100%;max-width:520px;aspect-ratio:1;touch-action:none;display:block;margin:12px auto;background:#fffcfe';canvas.width=520;canvas.height=520;const ctx=canvas.getContext('2d');
   function draw(){ctx.clearRect(0,0,520,520);ctx.strokeStyle='#e3bbd4';ctx.lineWidth=1;const n=Array.from(w.word).length,cols=n<=2?n:Math.ceil(n/2),rows=Math.ceil(n/cols),s=Math.min(520/cols,520/rows);for(let i=0;i<n;i++){const x=(i%cols)*s,y=Math.floor(i/cols)*s;ctx.strokeRect(x,y,s,s);ctx.beginPath();ctx.moveTo(x+s/2,y);ctx.lineTo(x+s/2,y+s);ctx.moveTo(x,y+s/2);ctx.lineTo(x+s,y+s/2);ctx.stroke()}ctx.strokeStyle='#6336a0';ctx.lineWidth=3.5;ctx.lineCap='round';ctx.lineJoin='round';for(const stroke of points)for(let i=1;i<stroke.length;i++){ctx.beginPath();ctx.moveTo(...stroke[i-1]);ctx.lineTo(...stroke[i]);ctx.stroke()}}
-  const reveal=makeButton('對答案',()=>{if(!points.some(s=>s.length>1)||drawing)return;revealed=true;answer.textContent='正確答案：'+annotatedWord(w);answer.hidden=false;yes.hidden=no.hidden=false;reveal.disabled=true});reveal.disabled=true;
+  const reveal=makeButton(usesParentReview?'交卷並對答案':'對答案',async ()=>{
+   if(!points.some(stroke=>stroke.length>1)||drawing||revealed)return;
+   revealed=true;
+   reveal.disabled=true;
+   if(usesParentReview){
+    const question=byId('question').textContent;
+    const time=new Date().toISOString();
+    byId('feedback').textContent='正在儲存手寫原稿…';
+    try{
+     const image=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Canvas export failed'))));
+     await accessAttempts('readwrite',store=>store.add({
+      questionId:ident(w),question,expected:w.word,time,image,grade:'pending',mastered:false
+     }));
+    }catch(error){
+     if(revision!==quizRevision||byId('quiz').hidden)return;
+     revealed=false;
+     reveal.disabled=false;
+     byId('feedback').textContent='手寫原稿沒有存下來，請再按一次交卷。';
+     return;
+    }
+    if(revision!==quizRevision||byId('quiz').hidden)return;
+    pendingCount++;
+    byId('feedback').textContent='手寫原稿已保存，待家長確認。';
+    byId('next').hidden=false;
+   }else yes.hidden=no.hidden=false;
+   answer.textContent='正確答案：'+annotatedWord(w);
+   answer.hidden=false;
+  });reveal.disabled=true;
   let pointer=null,rect=null;
   function point(e){return[(e.clientX-rect.left)/rect.width*520,(e.clientY-rect.top)/rect.height*520]}
   canvas.addEventListener('pointerdown',e=>{if(pointer!==null||revealed||(byId('penOnly').checked&&e.pointerType!=='pen')||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();pointer=e.pointerId;rect=canvas.getBoundingClientRect();drawing=true;points.push([point(e)]);canvas.setPointerCapture(pointer);reveal.disabled=true});
@@ -56,15 +199,15 @@
   let graded=false;
   function grade(ok){if(!revealed||graded)return;graded=true;let removal='';if(ok&&type==='mistakes'&&records[ident(w)])removal=removeMistake(w);if(ok){correct++;byId('reward').showModal();byId('rewardImg').src='../../../images/asset_7c3d93f72a48abe3.png';byId('voice').src='../../../media/asset_b2fbc9cc46336d05.mp3';byId('voice').play().catch(()=>{})}else markWrong(w);yes.disabled=no.disabled=true;byId('feedback').textContent=ok?(removal||'已標記答對。'):'已加入本課錯題紀錄。';byId('next').hidden=false}
   const yes=makeButton('我寫對了',()=>grade(true)),no=makeButton('需要再練習',()=>grade(false));yes.hidden=no.hidden=true;
-  const clear=makeButton('清除重寫',()=>{if(revealed)return;points=[];draw();reveal.disabled=true});
+  const clear=makeButton('清除重寫',()=>{if(revealed)return;points=[];undone.length=0;draw();reveal.disabled=true});
   const undone=[];
   const undo=makeButton('復原',()=>{if(!revealed&&!drawing&&points.length){undone.push(points.pop());draw();reveal.disabled=!points.some(s=>s.length>1)}}),redo=makeButton('重做',()=>{if(!revealed&&!drawing&&undone.length){points.push(undone.pop());draw();reveal.disabled=!points.some(s=>s.length>1)}});
   canvas.addEventListener('pointerdown',()=>{if(drawing)undone.length=0});
-  const tip=document.createElement('p');tip.className='hint';tip.textContent='寫完按「對答案」，由自己或家長核對後標記；不自動判斷字形。';area.append(canvas,undo,redo,clear,reveal,answer,yes,no,tip);draw();
+  const tip=document.createElement('p');tip.className='hint';tip.textContent=usesParentReview?'交卷時會先保存手寫原稿，再顯示答案。家長可以在「家長設定」核對。':'寫完按「對答案」，由自己或家長核對後標記；不自動判斷字形。';area.append(canvas,undo,redo,clear,reveal,answer,yes,no,tip);draw();
  }
- byId('next').onclick=()=>{if(++pos<ids.length)show();else{panel('result');area.replaceChildren();byId('score').textContent=`本次答對 ${correct} / ${ids.length} 題`;byId('review').replaceChildren(makeButton('查看本課錯題紀錄',showRecords));byId('retry').hidden=type==='mistakes'&&!ids.some(i=>records[ident(data.words[i])]);if(byId('retryWrong'))byId('retryWrong').hidden=true}};
+ byId('next').onclick=()=>{if(++pos<ids.length)show();else{panel('result');area.replaceChildren();byId('score').textContent=pendingCount?`本次已交卷 ${pendingCount} 題，待家長確認。`:`本次答對 ${correct} / ${ids.length} 題`;byId('review').replaceChildren(pendingCount?makeButton('查看手寫作答與錯題',showHandwritingReview):makeButton('查看本課錯題紀錄',showRecords));byId('retry').hidden=type==='mistakes'&&!ids.some(i=>records[ident(data.words[i])]);if(byId('retryWrong'))byId('retryWrong').hidden=true}};
  byId('retry').onclick=()=>{const remaining=type==='mistakes'?ids.filter(i=>records[ident(data.words[i])]):ids.slice();if(remaining.length)begin(type,remaining)};
- byId('back').onclick=()=>{drawing=false;panel('practice');area.replaceChildren()};
+ byId('back').onclick=()=>{quizRevision++;drawing=false;panel('practice');area.replaceChildren()};
  start=()=>begin(mode);byId('start').onclick=start;
  const previousProgress=progress;progress=()=>{previousProgress();byId('start').disabled=false;byId('start').textContent='直接開始'+(mode==='char'?'生字':'語詞')+'手寫測驗 →'};progress();
  const requested=new URLSearchParams(location.search).get('quiz');if(['char','vocab','shape'].includes(requested))begin(requested);else if(requested==='mistakes')showRecords();
