@@ -153,6 +153,7 @@
   byId('homeworkStart').onclick=()=>begin('homework');
   const list=byId('homeworkList');
   for(const [offset,question] of homework.entries()){
+   if(duplicateHomework(question))continue;
    const item=document.createElement('li');
    const open=makeButton(question.number+'．'+question.word,()=>begin('homework',[data.words.length+offset]));
    if(markedFromWorksheet(question))addHomeworkStar(open);
@@ -180,7 +181,7 @@
  let quizRevision=0;
  const area=document.createElement('div');byId('options').after(area);
  let quizBank=[];
- function begin(kind,selected){stopWriting();archive.hidden=true;type=kind;quizBank=questions();ids=selected||quizBank.map((w,i)=>i).filter(i=>kind==='shape'?quizBank[i].kind==='char':(quizBank[i].kind||'vocab')===kind);if(!ids.length)return;pos=0;correct=0;pendingCount=0;panel('quiz');show()}
+ function begin(kind,selected){stopWriting();archive.hidden=true;type=kind;quizBank=questions();ids=selected||quizBank.map((w,i)=>i).filter(i=>kind==='shape'?quizBank[i].kind==='char':(quizBank[i].kind||'vocab')===kind&&!duplicateHomework(quizBank[i]));if(!ids.length)return;pos=0;correct=0;pendingCount=0;panel('quiz');show()}
  function markWrong(w,practice){if(!recorded){remember(w,practice);recorded=true}}
  function show(){const revision=++quizRevision;const w=quizBank[ids[pos]],shapeChoice=type==='shape'||(type==='mistakes'&&isShapeMistake(w));recorded=false;revealed=false;points=[];drawing=false;byId('options').replaceChildren();area.replaceChildren();byId('feedback').textContent='';byId('next').hidden=true;byId('quizProgress').textContent=`第 ${pos+1} / ${ids.length} 題`;
   byId('quizBadge').textContent='② '+{char:'生字測驗',vocab:'語詞測驗',shape:'形近字測驗',mistakes:'錯題重練',homework:'作業補充'}[type];
