@@ -21,9 +21,25 @@ async function refresh(){
    const img=document.createElement('img');img.alt='孩子交卷時的手寫原稿';img.style.cssText='display:block;width:min(100%,320px);height:auto;border:1px solid #cad9d5';
    if(typeof row.image==='string'&&row.image.startsWith('data:image/jpeg;base64,'))img.src=row.image;
    article.append(heading,info,img);
+   const result=document.createElement('p');result.setAttribute('role','status');article.append(result);
+   const gradeButtons=new Map();
    for(const [grade,label] of [['correct','確認答對'],['wrong','確認寫錯']]){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=row.grade===grade;
-    b.onclick=async()=>{b.disabled=true;try{await gradeSubmission(row.id,grade);await refresh()}catch(e){status.textContent='確認沒有存下來，請檢查家長權限與連線。';b.disabled=false}};
+    gradeButtons.set(grade,b);
+    b.onclick=async()=>{
+     for(const control of gradeButtons.values())control.disabled=true;
+     result.textContent='正在儲存確認結果…';
+     try{
+      await gradeSubmission(row.id,grade);
+      row.grade=grade;
+      heading.textContent=row.lesson+' · '+grades[grade];
+      result.textContent='確認結果已儲存。';
+      for(const [value,control] of gradeButtons)control.disabled=value===grade;
+     }catch(e){
+      result.textContent='確認沒有存下來，請檢查家長權限與連線後再試。';
+      for(const [value,control] of gradeButtons)control.disabled=value===row.grade;
+     }
+    };
     article.append(b);
    }
    list.append(article);
