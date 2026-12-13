@@ -1,0 +1,20 @@
+/* School English only: original garden expedition theme. */
+body{background:#e9f3d7!important;color:#23432d!important}
+header,section,article{border-color:#b6d29a!important;border-radius:24px}
+header{background:linear-gradient(140deg,#f7ffe8,#d7edb5)!important;position:relative}
+header h1{color:#315a32;line-height:1.35}
+button,select{background:#eff8dc!important;border-color:#8eb568!important;color:#28472d!important}
+button:focus-visible{outline:3px solid #ecab36}
+#game h2{color:#386539!important}
+.word-card{display:grid;grid-template-columns:minmax(92px,145px) minmax(0,1fr);gap:10px 16px;align-items:center;background:#fffef5}
+.word-card>*{grid-column:2}
+.word-card>.meaning-picture{grid-column:1;grid-row:1/span 5;align-self:start;width:100%;max-width:145px;aspect-ratio:1;object-fit:contain;background:#f0f7de;border-radius:18px;padding:8px}
+.meaning-picture{display:block}
+.garden-banner{display:flex;align-items:center;gap:14px;margin:8px 0 18px}
+.garden-banner img{width:110px;max-width:30%;height:auto}
+.garden-banner p{margin:0;font-weight:700}
+.picture-choice{display:inline-block!important;min-width:100px;min-height:110px}
+.picture-choice img,.question-picture{width:88px;height:88px;object-fit:contain;display:block;margin:5px auto}
+.question-picture{width:120px;height:120px;margin:12px 0}
+.garden-credit{font-size:14px;line-height:1.6;margin-top:20px}
+@media(max-width:420px){.word-card{grid-template-columns:85px minmax(0,1fr);gap:8px}.word-card button{font-size:20px}.garden-banner img{width:80px}}
