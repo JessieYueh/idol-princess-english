@@ -18,11 +18,35 @@
   byId('explanationUndo').disabled=!strokes.length;byId('explanationRedo').disabled=!undone.length;
   byId('explanationReveal').disabled=revealed||!strokes.some(s=>s.length>1);
  }
- function point(e){const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width*canvas.width,(e.clientY-r.top)/r.height*canvas.height]}
- canvas.addEventListener('pointerdown',e=>{if(active!==null||revealed||(byId('penOnly').checked&&e.pointerType!=='pen')||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();active=e.pointerId;current=[point(e)];undone=[];canvas.setPointerCapture(active);draw()});
- canvas.addEventListener('pointermove',e=>{if(e.pointerId!==active||!current)return;e.preventDefault();const p=point(e);if(p[0]>=0&&p[0]<=canvas.width&&p[1]>=0&&p[1]<=canvas.height){current.push(p);draw()}});
- const finish=e=>{if(e.pointerId!==active)return;if(current?.length>1)strokes.push(current);current=null;active=null;draw()};
+ // Lock the canvas geometry for each stroke. iOS can resize or scroll the viewport mid-gesture.
+ let strokeRect=null;
+ function point(e){const r=strokeRect;return[(e.clientX-r.left)/r.width*canvas.width,(e.clientY-r.top)/r.height*canvas.height]}
+ const inBounds=p=>p[0]>=0&&p[0]<=canvas.width&&p[1]>=0&&p[1]<=canvas.height;
+ const stopNativeGesture=e=>{if(active!==null&&e.cancelable)e.preventDefault()};
+ document.addEventListener('touchmove',stopNativeGesture,{passive:false});
+ document.addEventListener('selectstart',stopNativeGesture,{passive:false});
+ document.addEventListener('dragstart',stopNativeGesture,{passive:false});
+ canvas.addEventListener('pointerdown',e=>{
+  if(active!==null||revealed||(byId('penOnly').checked&&e.pointerType!=='pen')||(e.pointerType==='mouse'&&e.button!==0))return;
+  e.preventDefault();const r=canvas.getBoundingClientRect();
+  strokeRect={left:r.left,top:r.top,width:r.width,height:r.height};
+  if(!r.width||!r.height)return;
+  const p=point(e);if(!inBounds(p)){strokeRect=null;return}
+  active=e.pointerId;current=[p];undone=[];try{canvas.setPointerCapture(active)}catch(error){}draw()
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(e.pointerId!==active||!current)return;e.preventDefault();
+  const samples=e.getCoalescedEvents?.();let changed=false;
+  for(const sample of samples?.length?samples:[e]){
+   const p=point(sample);if(inBounds(p)){current.push(p);changed=true}
+  }
+  if(changed)draw()
+ });
+ const finish=e=>{if(e.pointerId!==active)return;e.preventDefault();if(current?.length>1)strokes.push(current);current=null;active=null;strokeRect=null;draw()};
  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,finish);
+ for(const event of ['pointerup','pointercancel'])document.addEventListener(event,finish);
+ canvas.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+ window.addEventListener('blur',()=>{if(active!==null)finish({pointerId:active,preventDefault(){}})});
  byId('explanationUndo').onclick=()=>{if(strokes.length&&!revealed){undone.push(strokes.pop());draw()}};
  byId('explanationRedo').onclick=()=>{if(undone.length&&!revealed){strokes.push(undone.pop());draw()}};
  byId('explanationClear').onclick=()=>{if(revealed)return;strokes=[];undone=[];draw()};
