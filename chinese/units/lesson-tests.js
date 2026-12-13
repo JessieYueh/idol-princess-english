@@ -4,6 +4,8 @@
  const key='chinese-mistakes-v1:'+location.pathname.replace(/index\.html$/,'').replace(/\/$/,''), byId=id=>document.getElementById(id);
  let records={};try{const value=JSON.parse(localStorage.getItem(key));if(value&&typeof value==='object'&&!Array.isArray(value))records=value}catch(e){}
  const homework=window.lessonHomework||[];
+ const cloudURL=new URL('../../scripts/handwriting-cloud.js?v=1',document.currentScript.src);
+ const cloudLesson=location.pathname.replace(/index\.html$/,'').split('/').filter(Boolean).at(-1);
  function questions(){return [...data.words,...homework]}
  const ident=w=>JSON.stringify([w.kind||'vocab',w.number||w.word]);
  // Old imports remain on this browser. Public worksheet questions carry no learner results.
@@ -58,11 +60,25 @@
    tx.onabort=()=>reject(tx.error);
   });
  }
+ async function syncLocalAttempts(){
+  if(window.homeworkAccessState!=='allowed')throw Error('請先連線並核准孩子的裝置。');
+  const cloud=await import(cloudURL.href);
+  const attempts=await accessAttempts('readonly',store=>store.getAll());
+  let count=0;
+  for(const attempt of attempts.filter(a=>!a.cloudId)){
+   const cloudId=await cloud.uploadAttempt(cloudLesson,attempt);
+   await accessAttempts('readwrite',store=>store.put({...attempt,cloudId}));
+   count++;
+  }
+  return count;
+ }
  let reviewRevision=0;
  async function showHandwritingReview(){
   const revision=++reviewRevision;
   if(!reviewDialog.open)reviewDialog.showModal();
   parentArchive.replaceChildren(reviewStatus);
+  parentArchive.append(makeButton('同步這台裝置的舊作答',async e=>{const b=e.currentTarget;b.disabled=true;reviewStatus.textContent='正在同步手寫作答…';try{const n=await syncLocalAttempts();reviewStatus.textContent=n?'已同步 '+n+' 題。家長可在另一台裝置登入查看。':'作答都已同步。';}catch(error){reviewStatus.textContent='同步失敗：'+error.message;}finally{b.disabled=false}}));
+  const parentLink=document.createElement('a');parentLink.href=new URL('../../../devices/#handwriting-review-panel',location.href).href;parentLink.textContent='家長跨裝置審核入口';parentArchive.append(parentLink);
   reviewStatus.textContent='讀取作答紀錄中…';
   try{
    const attempts=await accessAttempts('readonly',store=>store.getAll());
@@ -249,8 +265,9 @@
      return;
     }
     if(revision!==quizRevision||byId('quiz').hidden)return;
+    let syncNote='';try{await syncLocalAttempts();syncNote='已同步，';}catch(error){syncNote='只存在此裝置；連線後請按「同步這台裝置的舊作答」，';}
     pendingCount++;
-    byId('feedback').textContent='手寫原稿已保存。'+(window.lessonHandwritingPilot?recognitionMessage(recognition)+'；':'')+'待家長確認。';
+    byId('feedback').textContent='手寫原稿'+syncNote+'已保存。'+(window.lessonHandwritingPilot?recognitionMessage(recognition)+'；':'')+'待家長確認。';
     byId('next').hidden=false;
    }else yes.hidden=no.hidden=false;
    answer.textContent='正確答案：'+(w.kind==='homework'?expected:annotatedWord(w));
