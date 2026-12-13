@@ -6,7 +6,7 @@
 <title>家長管理裝置｜家庭作業</title>
 <link rel="stylesheet" href="../scripts/homework-style.css">
 <script src="../scripts/homework-config.js?v=runtime-config1"></script>
-<script type="module" src="./admin.js?v=runtime-config1"></script>
+<script type="module" src="./admin.js?v=worksheet-review1"></script>
 <style>
 #progress-list{display:grid;gap:.25rem;margin:.75rem 0} .progress-row{display:flex;align-items:center;min-height:44px;gap:.45rem;padding:0 .5rem;border-radius:10px;background:#eff7f4} .progress-row input{width:22px;height:22px;flex:none;accent-color:#0e675c}
 </style>
@@ -48,6 +48,23 @@
 <button type="submit" id="progress-reset" disabled>重新練習選取的單字</button>
 </form>
 <p id="progress-message" role="status" aria-live="polite"></p>
+</section>
+<section class="panel" id="worksheet-review-panel" hidden>
+<h2>國語作業錯題標記</h2>
+<p>只儲存題號，不要輸入姓名、手寫答案或其他個資。兩台核准裝置連線後可讀取此清單。</p>
+<form id="worksheet-review-form" autocomplete="off">
+<label for="worksheet-lesson">課次</label>
+<select id="worksheet-lesson">
+<option value="">請選擇已提供作業補充的課次</option>
+<option value="nani-g5a-l07">第七課</option>
+<option value="nani-g5a-l08">第八課</option>
+</select>
+<label for="worksheet-questions">錯題題號</label>
+<input id="worksheet-questions" type="text" maxlength="399" inputmode="text" autocomplete="off" disabled>
+<button type="button" id="worksheet-review-reload">重新讀取</button>
+<button type="submit" id="worksheet-review-save" class="primary" disabled>儲存至 Firebase</button>
+</form>
+<p id="worksheet-review-status" role="status" aria-live="polite"></p>
 </section>
 </main>
 </body>

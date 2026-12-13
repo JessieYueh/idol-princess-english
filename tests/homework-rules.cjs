@@ -48,3 +48,31 @@ test('approval, sync row integrity, first result retention and owner-only admin'
  await assertFails(getDoc(doc(iphone,'something','else')));
  }finally{await env.cleanup();}
 });
+
+test('worksheet review is readable on approved devices and writable only in the parent role',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-homework-qa',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
+ try{
+  const parentUid='worksheet-fixture-parent';
+  const deviceUid='worksheet-fixture-device';
+  const auth=(uid,sign_in_provider)=>env.authenticatedContext(uid,{firebase:{sign_in_provider}}).firestore();
+  const parent=auth(parentUid,'google.com'), child=auth(deviceUid,'anonymous'), guest=env.unauthenticatedContext().firestore();
+  const review=(db,id='nani-g5a-l07')=>doc(db,'worksheetReview',id);
+  await env.withSecurityRulesDisabled(async ctx=>{
+   const fixture=ctx.firestore();
+   await setDoc(doc(fixture,'homeworkAdmins',parentUid),{enabled:true});
+   await setDoc(doc(fixture,'homeworkDevices',deviceUid),{enabled:true,name:'Fixture tablet'});
+  });
+  const record=(questions='101,102')=>({questions,updatedAt:serverTimestamp()});
+  await assertSucceeds(setDoc(review(parent),record()));
+  assert.equal((await assertSucceeds(getDoc(review(child)))).data().questions,'101,102');
+  await assertFails(getDoc(review(guest)));
+  await assertFails(getDocs(collection(parent,'worksheetReview')));
+  await assertFails(setDoc(review(child),record()));
+  await assertFails(setDoc(review(parent,'not-a-lesson'),record()));
+  await assertFails(setDoc(review(parent),record('ordinary unnumbered words')));
+  await assertSucceeds(setDoc(review(parent),record('')));
+  assert.equal((await assertSucceeds(getDoc(review(child)))).data().questions,'');
+  await assertSucceeds(setDoc(doc(parent,'homeworkDevices',deviceUid),{name:'Fixture tablet',updatedAt:serverTimestamp(),enabled:false}));
+  await assertFails(getDoc(review(child)));
+ }finally{await env.cleanup();}
+});

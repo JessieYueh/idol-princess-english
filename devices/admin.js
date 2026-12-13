@@ -1,4 +1,5 @@
 import {watchParent,signInParent,signOutParent,approveDevice,setDeviceEnabled,startPlan,codePattern,resetWordProgress} from '../scripts/homework-cloud.js?v=runtime-config1';
+import {setupWorksheetReview} from './worksheet-review-admin.js?v=1';
 import {setupProgressReset} from './reset-progress.js?v=1';
 import {taipeiDate,indexOfDate,offsetDate} from '../units/gept-daily/schedule.js';
 const $=id=>document.getElementById(id);
@@ -11,10 +12,12 @@ const knownError=e=>({
  'permission-denied':'目前沒有操作權限。請核對家長帳號和 Firebase 設定。',
  'unavailable':'目前連線失敗，請稍後再試。'
 })[e.code]||'操作沒有完成，請核對設定或稍後再試。';
+const showWorksheetReview=setupWorksheetReview();
 const showProgress=setupProgressReset(resetWordProgress,knownError);
 function show(s){
  current=s;
  showProgress(s);
+ showWorksheetReview(s);
  $('admin-in').hidden=s.phase!=='signed-out';
  $('admin-out').hidden=!s.uid;
  $('admin-bootstrap').hidden=s.phase!=='unlisted';

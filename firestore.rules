@@ -38,6 +38,23 @@ service cloud.firestore {
         request.resource.data.enabled is bool &&
         request.resource.data.updatedAt == request.time;
     }
+    // Private single-family worksheet review; document IDs contain only a public lesson slug.
+    // `questions` is a bounded, comma-separated set of generic worksheet question numbers.
+    function validWorksheetLesson(lessonId) {
+      return lessonId.matches('nani-g5a-l(0[1-9]|1[0-1])');
+    }
+    function validWorksheetReview(row) {
+      return row.keys().hasAll(['questions','updatedAt']) &&
+        row.keys().hasOnly(['questions','updatedAt']) &&
+        row.questions is string && row.questions.size() <= 399 &&
+        (row.questions == '' || row.questions.matches('[1-9][0-9]{0,2}(,[1-9][0-9]{0,2}){0,99}')) &&
+        row.updatedAt == request.time;
+    }
+    match /worksheetReview/{lessonId} {
+      allow get: if validWorksheetLesson(lessonId) && (approvedDevice() || parent());
+      allow create, update: if validWorksheetLesson(lessonId) && parent() && validWorksheetReview(request.resource.data);
+      // No list; existing lesson ID comes from the course route. Clearing uses an empty set.
+    }
     match /homework/gept {
       allow get: if approvedDevice() || parent();
       allow create: if parent() &&
