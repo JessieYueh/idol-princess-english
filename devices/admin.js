@@ -1,5 +1,5 @@
 import {watchParent,signInParent,signOutParent,approveDevice,setDeviceEnabled,startPlan,codePattern,resetWordProgress} from '../scripts/homework-cloud.js?v=runtime-config1';
-import {showHandwritingPanel,refreshHandwritingReview} from './handwriting-review-admin.js?v=1';
+import {showHandwritingPanel,refreshHandwritingReview} from './handwriting-review-admin.js?v=2';
 import {setupWorksheetReview} from './worksheet-review-admin.js?v=1';
 import {setupProgressReset} from './reset-progress.js?v=1';
 import {taipeiDate,indexOfDate,offsetDate} from '../units/gept-daily/schedule.js';
