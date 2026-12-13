@@ -55,6 +55,29 @@ service cloud.firestore {
       allow create, update: if validWorksheetLesson(lessonId) && parent() && validWorksheetReview(request.resource.data);
       // No list; existing lesson ID comes from the course route. Clearing uses an empty set.
     }
+    // Handwriting images are private. Approved child devices may only create
+    // their own immutable submissions; only a listed Google parent may review them.
+    function validSubmissionId(id) {
+      return id.matches('[A-Za-z0-9_-]{20,80}_nani-g5a-l(0[1-9]|1[0-1])_[1-9][0-9]{0,8}');
+    }
+    match /handwritingSubmissions/{id} {
+      allow get, list: if parent();
+      allow create: if approvedDevice() && validSubmissionId(id) &&
+        id.matches(request.auth.uid + '_nani-g5a-l(0[1-9]|1[0-1])_[1-9][0-9]{0,8}') &&
+        request.resource.data.keys().hasOnly(['deviceId','lesson','questionId','question','expected','image','grade','createdAt']) &&
+        request.resource.data.keys().hasAll(['deviceId','lesson','questionId','question','expected','image','grade','createdAt']) &&
+        request.resource.data.deviceId == request.auth.uid &&
+        validWorksheetLesson(request.resource.data.lesson) &&
+        request.resource.data.questionId is string && request.resource.data.questionId.size() <= 120 &&
+        request.resource.data.question is string && request.resource.data.question.size() <= 240 &&
+        request.resource.data.expected is string && request.resource.data.expected.size() <= 80 &&
+        request.resource.data.image is string && request.resource.data.image.size() <= 230000 &&
+        request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+') &&
+        request.resource.data.grade == 'pending' && request.resource.data.createdAt == request.time;
+      allow update: if parent() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['grade','reviewedAt']) &&
+        request.resource.data.grade in ['correct','wrong'] &&
+        request.resource.data.reviewedAt == request.time;
+    }
     match /homework/gept {
       allow get: if approvedDevice() || parent();
       allow create: if parent() &&
