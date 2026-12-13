@@ -1,4 +1,5 @@
 import {watchParent,signInParent,signOutParent,approveDevice,setDeviceEnabled,startPlan,codePattern,resetWordProgress} from '../scripts/homework-cloud.js?v=runtime-config1';
+import {showHandwritingPanel,refreshHandwritingReview} from './handwriting-review-admin.js?v=1';
 import {setupWorksheetReview} from './worksheet-review-admin.js?v=1';
 import {setupProgressReset} from './reset-progress.js?v=1';
 import {taipeiDate,indexOfDate,offsetDate} from '../units/gept-daily/schedule.js';
@@ -17,12 +18,14 @@ const showProgress=setupProgressReset(resetWordProgress,knownError);
 function show(s){
  current=s;
  showProgress(s);
+ showHandwritingPanel(s);
  showWorksheetReview(s);
  $('admin-in').hidden=s.phase!=='signed-out';
  $('admin-out').hidden=!s.uid;
  $('admin-bootstrap').hidden=s.phase!=='unlisted';
  $('admin-uid').textContent=s.phase==='unlisted'?s.uid:'';
  const parent=s.phase==='parent';
+ if(parent && !window.handwritingReviewLoaded){window.handwritingReviewLoaded=true;refreshHandwritingReview();}
  $('admin-device-panel').hidden=$('admin-plan-panel').hidden=!parent;
  status.textContent=({'signed-out':'請使用已授權的家長 Google 帳號登入。',checking:'正在核對家長權限…',unlisted:'這個帳號還未取得家長權限。',parent:'已登入家長管理。'})[s.phase];
  if(!parent)return;
