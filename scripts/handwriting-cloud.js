@@ -32,10 +32,12 @@ export async function listOwnSubmissions(lesson){
  const s=await d.getDocsFromServer(q);
  return s.docs.map(x=>({id:x.id,...x.data()})).filter(row=>row.lesson===lesson);
 }
-export async function listSubmissions(){
+export async function listSubmissions(lesson){
+ if(lesson!==undefined&&!/^nani-g5a-l(?:0[1-9]|1[01])$/.test(lesson))throw Error('課次不正確。');
  const {auth,db,d}=await context('parent');
  if(!auth.currentUser)throw Error('請先以家長帳號登入。');
- const s=await d.getDocsFromServer(d.collection(db,'handwritingSubmissions'));
+ const items=d.collection(db,'handwritingSubmissions');
+ const s=await d.getDocsFromServer(lesson?d.query(items,d.where('lesson','==',lesson)):items);
  return s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
 }
 export async function gradeSubmission(id,grade){
