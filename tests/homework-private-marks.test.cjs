@@ -29,6 +29,7 @@ test('an existing local mistake and worksheet star survive while a fresh browser
     let writes=0;
     const result=vm.runInNewContext(setup+';({marked:markedFromWorksheet(q),duplicate:duplicateHomework(q),saved:records[id]});',{
       window:{lessonHomework:[question]},data:{words:[{kind:'vocab',word:question.word}]},q:question,id,
+      URL,document:{currentScript:{src:'https://example.test/chinese/units/lesson-tests.js'}},
       location:{pathname:'/a/b/c/index.html'},localStorage:{getItem:()=>JSON.stringify(prior),setItem(){writes++}},
     });
     assert.equal(result.marked,want);
