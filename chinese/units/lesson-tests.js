@@ -10,9 +10,9 @@
  const ident=w=>JSON.stringify([w.kind||'vocab',w.number||w.word]);
  // Old imports remain on this browser. Public worksheet questions carry no learner results.
  const worksheetMarks=new Set(Array.isArray(records.homeworkImported)?records.homeworkImported.filter(id=>typeof id==='string'):[]);
- let cloudWorksheetMarks=new Set();
+ let cloudWorksheetMarks=new Set(),localHandwritingMarks=new Set(),cloudHandwritingMarks=new Set();
  const markedFromWorksheet=w=>w.kind==='homework'&&(worksheetMarks.has(ident(w))||cloudWorksheetMarks.has(w.number));
- const inWrongBook=w=>Boolean(records[ident(w)])||(w.kind==='homework'&&cloudWorksheetMarks.has(w.number));
+ const inWrongBook=w=>Boolean(records[ident(w)])||localHandwritingMarks.has(ident(w))||cloudHandwritingMarks.has(ident(w))||(w.kind==='homework'&&cloudWorksheetMarks.has(w.number));
  const duplicateHomework=w=>w.kind==='homework'&&w.answerType==='word'&&w.answer.join('')===w.word&&
   data.words.some(row=>(row.kind||'vocab')==='vocab'&&row.word===w.word);
  function addHomeworkStar(element){
@@ -183,17 +183,63 @@
  }
 
  const archive=document.createElement('section');archive.hidden=true;byId('practice').before(archive);
- function showRecords(){panel('practice');archive.hidden=false;archive.replaceChildren();const h=document.createElement('h2');h.textContent='本課錯題紀錄';archive.append(h);const note=document.createElement('p');note.textContent='答對後仍保留，熟練後可自行移除此裝置的練習紀錄；家長標記的作業錯題由家長管理。';archive.append(note);
+ let recordsRevision=0;
+ async function refreshHandwritingMistakes(revision){
+  const local=accessAttempts('readonly',store=>store.getAll()).then(attempts=>{
+   if(revision!==recordsRevision)return;
+   localHandwritingMarks=new Set(attempts.filter(item=>item.grade==='wrong'&&!item.mastered).map(item=>item.questionId));
+   renderRecords();
+  }).catch(()=>{});
+  const remote=window.homeworkAccessState==='allowed'?import(cloudURL.href).then(cloud=>cloud.listOwnSubmissions(cloudLesson)).then(attempts=>{
+   if(revision!==recordsRevision)return;
+   const reviewed=new Map();
+   for(const item of attempts){
+    if(!['correct','wrong'].includes(item.grade))continue;
+    const previous=reviewed.get(item.questionId);
+    const time=item.reviewedAt?.toMillis?.()||item.createdAt?.toMillis?.()||0;
+    if(!previous||time>=previous.time)reviewed.set(item.questionId,{grade:item.grade,time});
+   }
+   cloudHandwritingMarks=new Set([...reviewed].filter(([,item])=>item.grade==='wrong').map(([id])=>id));
+   renderRecords();
+  }).catch(()=>{});
+  await Promise.all([local,remote]);
+ }
+ function showRecords(){
+  panel('practice');archive.hidden=false;renderRecords();
+  refreshHandwritingMistakes(++recordsRevision);
+ }
+ function renderRecords(){
+  if(archive.hidden)return;
+  archive.replaceChildren();
+  const h=document.createElement('h2');h.textContent='本課錯題紀錄';archive.append(h);
+  const note=document.createElement('p');note.textContent='家長確認寫錯的手寫題可在此重練；本機錯題熟練後可自行移除。';archive.append(note);
   const visible=new Map(Object.entries(records).filter(([,r])=>r&&typeof r.word==='string'));
-  for(const question of homework){
-   if(!cloudWorksheetMarks.has(question.number))continue;
+  for(const question of questions()){
    const id=ident(question);
-   if(!visible.has(id))visible.set(id,{word:question.word,kind:'homework',practice:'handwrite',count:1});
+   if(!inWrongBook(question)||visible.has(id))continue;
+   visible.set(id,{word:question.word,kind:question.kind||'vocab',practice:'handwrite',count:1});
   }
   const items=[...visible];
-  archive.append(makeButton('重練本課錯題',()=>{const bank=questions();const ids=bank.map((w,i)=>i).filter(i=>inWrongBook(bank[i]));if(ids.length)begin('mistakes',ids)}));
-  if(!items.length){const p=document.createElement('p');p.textContent='目前沒有錯題。';archive.append(p)}
-  for(const [id,r] of items){const row=document.createElement('p'),label=document.createElement('span');label.textContent=`${r.word} · ${isShapeMistake(r)?'形近字選字':r.kind==='char'?'生字手寫':r.kind==='homework'?'作業補充':'語詞手寫'} · 需複習 ${r.count} 次 `;const worksheet=homework.find(question=>ident(question)===id);if(worksheet&&markedFromWorksheet(worksheet))addHomeworkStar(label);row.append(label);if(records[id])row.append(makeButton('移除本機紀錄',()=>{if(confirm('確定已熟練，要移除本機錯題紀錄嗎？')){delete records[id];persist();showRecords()}}));if(worksheet&&cloudWorksheetMarks.has(worksheet.number)){const source=document.createElement('small');source.textContent='（家長標記）';row.append(source);}archive.append(row)}
+  const available=questions().some(inWrongBook);
+  const retry=makeButton('重練本課錯題',()=>{
+   const bank=questions();
+   const selected=bank.map((w,i)=>i).filter(i=>inWrongBook(bank[i]));
+   if(selected.length)begin('mistakes',selected);
+  });
+  retry.disabled=!available;
+  archive.append(retry);
+  if(!items.length){const p=document.createElement('p');p.textContent='目前沒有錯題；家長剛審核的結果會在連線後顯示。';archive.append(p)}
+  for(const [id,r] of items){
+   const row=document.createElement('p'),label=document.createElement('span');
+   label.textContent=`${r.word} · ${r.practice==='shape'?'形近字選字':r.kind==='char'?'生字手寫':r.kind==='homework'?'作業補充':'語詞手寫'} · 需複習 ${r.count} 次 `;
+   const worksheet=homework.find(question=>ident(question)===id);
+   if(worksheet&&markedFromWorksheet(worksheet))addHomeworkStar(label);
+   row.append(label);
+   if(records[id])row.append(makeButton('移除本機紀錄',()=>{if(confirm('確定已熟練，要移除本機錯題紀錄嗎？')){delete records[id];persist();renderRecords()}}));
+   if(cloudHandwritingMarks.has(id)){const source=document.createElement('small');source.textContent='（家長確認寫錯）';row.append(source)}
+   else if(worksheet&&cloudWorksheetMarks.has(worksheet.number)){const source=document.createElement('small');source.textContent='（家長標記）';row.append(source)}
+   archive.append(row);
+  }
   archive.append(makeButton('返回練習',()=>{archive.hidden=true}));
  }
  let ids=[],pos=0,type='char',correct=0,recorded=false,points=[],drawing=false,revealed=false,pendingCount=0;
@@ -305,7 +351,7 @@
     for(const [button,w] of homeworkButtons)if(markedFromWorksheet(w))addHomeworkStar(button);else button.querySelector('.homework-star')?.remove();
     const active=quizBank[ids[pos]],heading=byId('question');
     if(active?.kind==='homework'){if(markedFromWorksheet(active))addHomeworkStar(heading);else heading.querySelector('.homework-star')?.remove();}
-    if(!archive.hidden)showRecords();
+    if(!archive.hidden)renderRecords();
   };
   const stopSync=()=>{epoch++;syncing=false;stop?.();stop=null;if(cloudWorksheetMarks.size)update([]);};
   const sync=()=>{
