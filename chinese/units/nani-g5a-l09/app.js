@@ -7,6 +7,27 @@ function annotatedWord(w){const p=pronunciationFor(w);return w.word+(p?'（'+p+'
 function showCatalog(){for(const kind of ['char','vocab']){const host=$(kind+'Catalog');host.replaceChildren(...data.words.filter(w=>(w.kind||'vocab')===kind).map(w=>{const item=document.createElement('span');item.className='catalog-item';item.textContent=annotatedWord(w);return item}))}}
 let data={title:'南一五上｜第九課 小小力量將世界照亮',words:defaults,done:{},ink:{},theme:'princess'},wi=0,mode='char',qids=[],active=null,stroke=null,redo=[],qi=0,answers=[],missedIds=[],missed=false,locked=false;
 try{const current=localStorage.getItem(KEY),saved=JSON.parse(current||localStorage.getItem('chinese-nani-g5a-l09-v0'));if(saved&&Array.isArray(saved.words)&&saved.words.length&&saved.words.every(w=>typeof w.word==='string'&&w.word.length&&w.word.length<=6&&typeof w.wrong==='string'&&typeof w.meaning==='string')){data={...data,...saved};if(!current)for(let i=0;i<data.words.length;i++)if(data.words[i].kind==='char')delete data.done[i]}}catch(e){}
+function cloudVocabulary(raw){
+ const rows=raw.trim().split('\n');
+ if(!raw.trim()||rows.length>80||raw.length>24000)return null;
+ const words=rows.map(line=>{const [word,wrong,meaning,zhuyin='',...extra]=line.split('|').map(part=>part.trim());return {word,wrong,meaning,zhuyin,extra,kind:'vocab'}});
+ if(words.some(w=>!w.word||Array.from(w.word).length>6||!w.wrong||w.wrong.length>24||w.word===w.wrong||!w.meaning||w.meaning.length>100||w.extra.length||(w.zhuyin&&(!/^[ㄅ-ㄩˊˇˋ˙\s]+$/.test(w.zhuyin)||w.zhuyin.split(/\s+/).length!==Array.from(w.word).length))))return null;
+ return words.map(({extra,...w})=>w);
+}
+function applyCloudWords(title,words){
+ const previous=data.words,previousDone=data.done,previousInk=data.ink;
+ const wordsNow=[...defaults.filter(w=>w.kind==='char'),...words], done={},ink={};
+ wordsNow.forEach((w,i)=>{
+  const j=previous.findIndex(old=>old.word===w.word&&(old.kind||'vocab')===w.kind);
+  if(j>=0){if(previousDone[j])done[i]=true;if(previousInk[j])ink[i]=previousInk[j]}
+ });
+ data={...data,title,words:wordsNow,done,ink};
+}
+const publishedLesson=window.lessonCloud?.row;
+if(publishedLesson){
+ const words=cloudVocabulary(publishedLesson.text);
+ if(words)applyCloudWords(publishedLesson.title,words);
+}
 data.ink={};data.done={};
 let glyphs=null;
 let fontReady=false,fontLoadVersion=0;
@@ -68,7 +89,16 @@ new ResizeObserver(()=>{if(!$('practice').hidden)render()}).observe(c);
 $('undo').onclick=()=>{data.done[wi]=false;if(ink().length)redo.push(ink().pop());save();progress();updateSelector();render()};$('redo').onclick=()=>{data.done[wi]=false;if(redo.length)ink().push(redo.pop());save();progress();updateSelector();render()};$('clear').onclick=()=>{redo.push(...ink().reverse());data.ink[wi]=[];data.done[wi]=false;save();progress();updateSelector();render()};$('trace').onchange=render;$('wordSelect').onchange=()=>{const wanted=Number($('wordSelect').value),first=indices().find(i=>!data.done[i]);if(mode==='char'&&first!==undefined&&wanted>first){$('wordSelect').value=wi;return}wi=wanted;showWord()};
 $('done').onclick=()=>{if(!practiceReady()||active!==null)return;if(!ink().length){$('writeStatus').textContent='先在田字格寫一遍，再完成喔。';return}data.done[wi]=true;save();updateSelector();const next=indices().find(i=>!data.done[i]);if(next!==undefined)wi=next;showWord()};
 $('theme').onchange=()=>{data.theme=$('theme').value;save();document.body.classList.toggle('forest',data.theme==='forest')};
-$('apply').onclick=()=>{const lines=$('editor').value.trim().split('\n'),words=lines.map(l=>{const p=l.split('|').map(s=>s.trim());return{word:p[0],wrong:p[1],meaning:p[2],zhuyin:p[3]||'',kind:'vocab'}});if(words.length>80||words.some(w=>!w.word||Array.from(w.word).length>6||!w.wrong||w.word===w.wrong||!w.meaning||w.meaning.length>100||(w.zhuyin&&(!/^[ㄅ-ㄩˊˇˋ˙\s]+$/.test(w.zhuyin)||w.zhuyin.split(/\s+/).length!==Array.from(w.word).length)))||!$('lessonTitle').value.trim()){ $('editStatus').textContent='請填課名與完整三欄，每詞最多 6 字、每課最多 80 詞，正確詞與錯字須不同。注音選填，一字一音、以空格分隔。';return}data={...data,title:$('lessonTitle').value.trim(),words:[...defaults.filter(w=>w.kind==='char'),...words],done:{},ink:{}};mode='vocab';wi=defaults.filter(w=>w.kind==='char').length;save();sync();panel('practice');$('editStatus').textContent='已套用新課程，舊示範筆跡已重設。'};
+$('apply').onclick=async()=>{
+ const cloud=window.lessonCloud,status=$('editStatus'),button=$('apply');
+ const title=$('lessonTitle').value.trim(),text=$('editor').value.trim(),words=cloudVocabulary(text);
+ if(!title||title.length>50||!words){status.textContent='請填好課名及每列三欄，注音選填；每課最多 80 詞。';return}
+ if(!cloud?.ready||!cloud.parentMode){status.textContent='無法連線儲存，請重新開啟本課後再試。';return}
+ button.disabled=true;status.textContent='正在儲存至雲端…';
+ try{await cloud.save(title,text);status.textContent='已儲存。孩子重新開啟本課即可讀到新版。'}
+ catch(error){status.textContent='儲存未完成：'+(error.code==='permission-denied'?'請確認家長權限與雲端規則。':error.message)}
+ finally{button.disabled=false}
+};
 function panel(id){for(const p of ['practice','quiz','result'])$(p).hidden=p!==id;if(id==='practice')requestAnimationFrame(render)}
 function start(){if(indices().some(i=>!data.done[i]))return;qids=indices();qi=0;answers=[];missedIds=[];panel('quiz');question()}
 function question(){locked=false;missed=false;$('next').hidden=true;$('feedback').textContent='';$('quizProgress').textContent=`第 ${qi+1} / ${qids.length} 題 · ⭐ ${answers.filter(Boolean).length}`;$('question').textContent=`選出正確的字詞：${data.words[qids[qi]].meaning}`;const w=data.words[qids[qi]];const opts=[w.word,w.wrong];if(Math.random()<.5)opts.reverse();$('options').replaceChildren(...opts.map(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>{if(locked)return;if(v!==w.word){missed=true;b.disabled=true;$('feedback').textContent='差一點點！仔細看看字的部件，再試一次。';return}locked=true;answers.push(!missed);for(const o of $('options').children)o.disabled=true;$('feedback').textContent=`正確：${annotatedWord(w)}。${missed?'重試成功！這一詞再複習一次就更熟了。':'第一次就答對了！'}`;$('next').hidden=false;$('rewardImg').src=qi%2?'../../../images/asset_315fa71af096deba.jpg':'../../../images/asset_7c3d93f72a48abe3.png';$('voice').src=qi%2?'../../../media/asset_7980039ab3fb6d4d.mp3':'../../../media/asset_b2fbc9cc46336d05.mp3';$('reward').showModal();$('voice').play().catch(()=>{});};return b}))}

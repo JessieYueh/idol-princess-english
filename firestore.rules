@@ -55,6 +55,24 @@ service cloud.firestore {
       allow create, update: if validWorksheetLesson(lessonId) && parent() && validWorksheetReview(request.resource.data);
       // No list; existing lesson ID comes from the course route. Clearing uses an empty set.
     }
+    // Course overrides: one document per lesson, with title, validated-size
+    // vocabulary editor text, positive revision and a server timestamp.
+    function validLessonSettings(row) {
+      return row.keys().hasAll(['title','text','revision','updatedAt']) &&
+        row.keys().hasOnly(['title','text','revision','updatedAt']) &&
+        row.title is string && row.title.size() >= 1 && row.title.size() <= 50 &&
+        row.text is string && row.text.size() >= 1 && row.text.size() <= 24000 &&
+        row.revision is int && row.revision >= 1 &&
+        row.updatedAt == request.time;
+    }
+    match /lessonSettings/{lessonId} {
+      allow get: if validWorksheetLesson(lessonId) && (parent() || approvedDevice());
+      allow create: if validWorksheetLesson(lessonId) && parent() &&
+        validLessonSettings(request.resource.data) && request.resource.data.revision == 1;
+      allow update: if validWorksheetLesson(lessonId) && parent() &&
+        validLessonSettings(request.resource.data) &&
+        request.resource.data.revision == resource.data.revision + 1;
+    }
     // Handwriting images are private. Approved child devices may only create
     // their own immutable submissions and read their own reviewed work; only a listed Google parent may grade them.
     function validSubmissionId(id) {

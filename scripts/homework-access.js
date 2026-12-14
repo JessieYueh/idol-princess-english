@@ -2,6 +2,10 @@
   'use strict';
   const base = new URL('../',document.currentScript.src);
   const config=window.HOMEWORK_CONFIG;
+  if(document.currentScript.hasAttribute('data-parent-editable')&&
+    new URLSearchParams(location.search).get('view')==='parent-editor'&&parent!==window&&
+    document.referrer&&new URL(document.referrer).origin===location.origin&&
+    new URL(document.referrer).pathname.replace(/index\.html$/,'')===new URL('devices/',base).pathname)return;
   const standalone=Boolean(document.currentScript.dataset.required);
   const siteEntry=document.currentScript.hasAttribute('data-site-entry');
   if (!siteEntry && !standalone && !config?.gateAllPages) return;
