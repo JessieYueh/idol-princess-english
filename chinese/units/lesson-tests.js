@@ -35,6 +35,7 @@
  byId('practice').prepend(toolbar,message);
  const reviewEntry=byId('handwritingReview');
  const usesParentReview=Boolean(reviewEntry);
+ const editingLesson=document.documentElement.hasAttribute('data-parent-editor');
  const reviewStatus=document.createElement('p');
  reviewStatus.setAttribute('role','status');
  let database;
@@ -78,7 +79,7 @@
   if(!reviewDialog.open)reviewDialog.showModal();
   parentArchive.replaceChildren(reviewStatus);
   parentArchive.append(makeButton('同步這台裝置的舊作答',async e=>{const b=e.currentTarget;b.disabled=true;reviewStatus.textContent='正在同步手寫作答…';try{const n=await syncLocalAttempts();reviewStatus.textContent=n?'已同步 '+n+' 題。家長可在另一台裝置登入查看。':'作答都已同步。';}catch(error){reviewStatus.textContent='同步失敗：'+error.message;}finally{b.disabled=false}}));
-  const parentLink=document.createElement('a');parentLink.href=new URL('../../../devices/#handwriting-review-panel',location.href).href;parentLink.textContent='家長跨裝置審核入口';parentArchive.append(parentLink);
+  const parentLink=document.createElement('a');parentLink.href=new URL('../../../devices/#handwriting-review-panel',location.href).href;parentLink.textContent='家長跨裝置審核入口';parentLink.target='_top';parentArchive.append(parentLink);
   reviewStatus.textContent='讀取作答紀錄中…';
   try{
    const attempts=await accessAttempts('readonly',store=>store.getAll());
@@ -111,7 +112,7 @@
     })));
     const bank=questions();
     const index=bank.findIndex(w=>ident(w)===questionId);
-    if(needsPractice&&index>=0)group.append(makeButton('重練這題',()=>{reviewDialog.close();begin(bank[index].kind||'vocab',[index])}));
+    
     for(const attempt of items){
      const row=document.createElement('article');
      const date=new Date(attempt.time).toLocaleString('zh-TW');
@@ -160,7 +161,7 @@
  }
  const parentArchive=document.createElement('div');
  const reviewDialog=document.createElement('dialog');
- if(usesParentReview){
+ if(usesParentReview&&editingLesson){
   reviewDialog.setAttribute('aria-label','手寫作答與錯題');
   reviewDialog.append(makeButton('關閉作答紀錄',()=>reviewDialog.close()),parentArchive);
   reviewDialog.addEventListener('close',()=>{reviewRevision++});
@@ -311,7 +312,7 @@
      return;
     }
     if(revision!==quizRevision||byId('quiz').hidden)return;
-    let syncNote='';try{await syncLocalAttempts();syncNote='已同步，';}catch(error){syncNote='只存在此裝置；連線後請按「同步這台裝置的舊作答」，';}
+    let syncNote='';try{await syncLocalAttempts();syncNote='已同步，';}catch(error){syncNote='只存在此裝置；';}
     pendingCount++;
     byId('feedback').textContent='手寫原稿'+syncNote+'已保存。'+(window.lessonHandwritingPilot?recognitionMessage(recognition)+'；':'')+'待家長確認。';
     byId('next').hidden=false;
@@ -334,9 +335,9 @@
   const undone=[];
   const undo=makeButton('復原',()=>{if(!revealed&&!drawing&&points.length){undone.push(points.pop());draw();reveal.disabled=!points.some(s=>s.length>1)}}),redo=makeButton('重做',()=>{if(!revealed&&!drawing&&undone.length){points.push(undone.pop());draw();reveal.disabled=!points.some(s=>s.length>1)}});
   canvas.addEventListener('pointerdown',()=>{if(drawing)undone.length=0});
-  const tip=document.createElement('p');tip.className='hint';tip.textContent=usesParentReview?'交卷時會先保存手寫原稿，再顯示答案。家長可以在測驗裡按「查看手寫作答與錯題」核對。':'寫完按「對答案」，由自己或家長核對後標記；不自動判斷字形。';if(usesParentReview&&recognitionWord&&window.lessonHandwritingPilot?.supports(recognitionWord)){const badge=document.createElement('p');badge.className='badge';badge.textContent='本題支援自動辨識試用';area.append(badge)}area.append(canvas,undo,redo,clear,reveal,answer,yes,no,tip);draw();
+  const tip=document.createElement('p');tip.className='hint';tip.textContent=usesParentReview?'交卷時會先保存手寫原稿，再顯示答案。':'寫完按「對答案」，由自己或家長核對後標記；不自動判斷字形。';if(usesParentReview&&recognitionWord&&window.lessonHandwritingPilot?.supports(recognitionWord)){const badge=document.createElement('p');badge.className='badge';badge.textContent='本題支援自動辨識試用';area.append(badge)}area.append(canvas,undo,redo,clear,reveal,answer,yes,no,tip);draw();
  }
- byId('next').onclick=()=>{if(++pos<ids.length)show();else{panel('result');area.replaceChildren();byId('score').textContent=pendingCount?`本次已交卷 ${pendingCount} 題，待家長確認。`:`本次答對 ${correct} / ${ids.length} 題`;byId('review').replaceChildren(pendingCount?makeButton('查看手寫作答與錯題',showHandwritingReview):makeButton('查看本課錯題紀錄',showRecords));byId('retry').hidden=type==='mistakes'&&!ids.some(i=>inWrongBook(quizBank[i]));if(byId('retryWrong'))byId('retryWrong').hidden=true}};
+ byId('next').onclick=()=>{if(++pos<ids.length)show();else{panel('result');area.replaceChildren();byId('score').textContent=pendingCount?`本次已交卷 ${pendingCount} 題，待家長確認。`:`本次答對 ${correct} / ${ids.length} 題`;byId('review').replaceChildren(...(pendingCount?[]:[makeButton('查看本課錯題紀錄',showRecords)]));byId('retry').hidden=type==='mistakes'&&!ids.some(i=>inWrongBook(quizBank[i]));if(byId('retryWrong'))byId('retryWrong').hidden=true}};
  byId('retry').onclick=()=>{const remaining=type==='mistakes'?ids.filter(i=>inWrongBook(quizBank[i])):ids.slice();if(remaining.length)begin(type,remaining)};
  byId('back').onclick=()=>{quizRevision++;drawing=false;panel('practice');area.replaceChildren()};
  start=()=>begin(mode);byId('start').onclick=start;

@@ -26,7 +26,7 @@ function show(s){
  $('admin-uid').textContent=s.phase==='unlisted'?s.uid:'';
  const parent=s.phase==='parent';
  if(parent && !window.handwritingReviewLoaded){window.handwritingReviewLoaded=true;refreshHandwritingReview();}
- $('admin-device-panel').hidden=$('admin-plan-panel').hidden=!parent;
+ $('parent-lesson-panel').hidden=$('admin-device-panel').hidden=$('admin-plan-panel').hidden=!parent;
  status.textContent=({'signed-out':'請使用已授權的家長 Google 帳號登入。',checking:'正在核對家長權限…',unlisted:'這個帳號還未取得家長權限。',parent:'已登入家長管理。'})[s.phase];
  if(!parent)return;
  const list=$('device-list');list.replaceChildren();

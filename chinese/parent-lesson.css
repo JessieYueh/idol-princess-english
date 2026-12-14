@@ -1,0 +1,8 @@
+#lesson-parent-settings{display:none}
+html[data-parent-editor] body > :is(nav,header,dialog:not([aria-label="手寫作答與錯題"])){display:none!important}
+html[data-parent-editor] main > :not(#lesson-parent-settings){display:none!important}
+html[data-parent-editor] #lesson-parent-settings{display:block;background:#fffdf2;border:2px solid #a65d44;border-radius:18px;padding:1rem;margin:0}
+html[data-parent-editor] body{background:#fff3d5;color:#483023}
+html[data-parent-editor] #editor{min-height:12rem}
+html[data-parent-editor] #handwritingReview{display:block;margin-top:1rem}
+html[data-parent-editor] #apply{background:#963a31;color:white}
