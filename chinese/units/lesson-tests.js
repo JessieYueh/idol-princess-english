@@ -4,7 +4,7 @@
  const key='chinese-mistakes-v1:'+location.pathname.replace(/index\.html$/,'').replace(/\/$/,''), byId=id=>document.getElementById(id);
  let records={};try{const value=JSON.parse(localStorage.getItem(key));if(value&&typeof value==='object'&&!Array.isArray(value))records=value}catch(e){}
  const homework=window.lessonHomework||[];
- const cloudURL=new URL('../../scripts/handwriting-cloud.js?v=1',document.currentScript.src);
+ const cloudURL=new URL('../../scripts/handwriting-cloud.js?v=20261214-retry1',document.currentScript.src);
  const cloudLesson=location.pathname.replace(/index\.html$/,'').split('/').filter(Boolean).at(-1);
  function questions(){return [...data.words,...homework]}
  const ident=w=>JSON.stringify([w.kind||'vocab',w.number||w.word]);
