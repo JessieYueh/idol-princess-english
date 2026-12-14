@@ -76,3 +76,24 @@ test('worksheet review is readable on approved devices and writable only in the 
   await assertFails(getDoc(review(child)));
  }finally{await env.cleanup();}
 });
+
+test('Handwriting submission and assessment are confined to approved roles',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-homework-qa',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
+ try{
+  const uid='qaApprovedDevice00001234567', parent='qaParent';
+  const role=(name,provider)=>env.authenticatedContext(name,{firebase:{sign_in_provider:provider}}).firestore();
+  await env.withSecurityRulesDisabled(async ctx=>{
+   await setDoc(doc(ctx.firestore(),'homeworkAdmins',parent),{enabled:true});
+   await setDoc(doc(ctx.firestore(),'homeworkDevices',uid),{enabled:true,name:'QA tablet'});
+  });
+  const child=role(uid,'anonymous'), reviewer=role(parent,'google.com'), guest=env.unauthenticatedContext().firestore();
+  const attempt=(db,number=1)=>doc(db,'handwritingSubmissions',uid+'_nani-g5a-l11_'+number);
+  const row=()=>({deviceId:uid,lesson:'nani-g5a-l11',questionId:'qa-1',question:'複習',expected:'複',image:'data:image/jpeg;base64,/9j/2Q==',grade:'pending',createdAt:serverTimestamp()});
+  await assertSucceeds(setDoc(attempt(child),row()));
+  await assertSucceeds(getDoc(attempt(reviewer)));
+  await assertSucceeds(updateDoc(attempt(reviewer),{grade:'correct',reviewedAt:serverTimestamp()}));
+  await assertFails(getDoc(attempt(guest)));
+  await assertFails(getDoc(attempt(child)));
+  await assertFails(updateDoc(attempt(child),{grade:'wrong',reviewedAt:serverTimestamp()}));
+ }finally{await env.cleanup();}
+});
