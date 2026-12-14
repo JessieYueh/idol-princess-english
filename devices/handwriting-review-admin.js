@@ -1,21 +1,30 @@
-import {listSubmissions,gradeSubmission} from '../scripts/handwriting-cloud.js?v=1';
+import {listSubmissions,gradeSubmission} from '../scripts/handwriting-cloud.js?v=course1';
 const section=document.getElementById('handwriting-review-panel');
 const list=document.getElementById('handwriting-review-list');
 const status=document.getElementById('handwriting-review-status');
 const button=document.getElementById('handwriting-review-refresh');
-let authorized=false;
-export function showHandwritingPanel(state){authorized=state.phase==='parent';section.hidden=!authorized;if(!authorized){list.replaceChildren();status.textContent='';}}
+const picker=document.getElementById('parent-lesson');
+let authorized=false,revision=0;
+export function showHandwritingPanel(state){
+ const next=state.phase==='parent';
+ if(next===authorized)return;
+ authorized=next;section.hidden=!authorized;
+ if(authorized)refresh();
+ else{revision++;list.replaceChildren();status.textContent='';button.disabled=false;}
+}
 async function refresh(){
  if(!authorized)return;
+ const own=++revision,lesson=picker.value,title=picker.selectedOptions[0]?.textContent||lesson;
  button.disabled=true;status.textContent='正在從雲端讀取孩子的作答…';list.replaceChildren();
  try{
-  const rows=await listSubmissions();
-  status.textContent=rows.length?'共 '+rows.length+' 筆作答。請逐題查看原稿及正解後確認。':'尚無已同步的手寫作答。';
+  const rows=await listSubmissions(lesson);
+  if(!authorized||own!==revision)return;
+  status.textContent=title+'：'+(rows.length?'共 '+rows.length+' 筆作答。':'尚無已同步的手寫作答。');
   for(const row of rows){
    const article=document.createElement('article');article.className='panel';
    const heading=document.createElement('h3');
    const grades={pending:'待家長確認',correct:'已確認答對',wrong:'已確認寫錯'};
-   heading.textContent=row.lesson+' · '+(grades[row.grade]||'待確認');
+   heading.textContent=title+' · '+(grades[row.grade]||'待確認');
    const info=document.createElement('p');
    info.textContent='題目：'+row.question+'｜正解：'+row.expected+'｜裝置：'+(row.deviceId||'')+'｜'+(row.createdAt?.toDate?.().toLocaleString('zh-TW')||'');
    const img=document.createElement('img');img.alt='孩子交卷時的手寫原稿';img.style.cssText='display:block;width:min(100%,320px);height:auto;border:1px solid #cad9d5';
@@ -32,7 +41,7 @@ async function refresh(){
      try{
       await gradeSubmission(row.id,grade);
       row.grade=grade;
-      heading.textContent=row.lesson+' · '+grades[grade];
+      heading.textContent=title+' · '+grades[grade];
       result.textContent='確認結果已儲存。';
       for(const [value,control] of gradeButtons)control.disabled=value===grade;
      }catch(e){
@@ -44,8 +53,9 @@ async function refresh(){
    }
    list.append(article);
   }
- }catch(e){status.textContent='無法讀取雲端作答。請確認家長帳號權限、連線及資料庫規則。';}
- finally{button.disabled=false}
+ }catch(e){if(authorized&&own===revision)status.textContent='無法讀取雲端作答。請確認家長帳號權限、連線及資料庫規則。';}
+ finally{if(own===revision)button.disabled=false}
 }
 button.onclick=refresh;
+window.addEventListener('parent-course-change',refresh);
 export {refresh as refreshHandwritingReview};

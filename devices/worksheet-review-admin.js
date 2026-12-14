@@ -17,7 +17,13 @@ export function setupWorksheetReview(){
     status.textContent='已讀取，可在這裡修改題號。';
   }catch(e){if(own===sequence&&authorized)status.textContent='無法讀取，請確認連線及家長權限後重新選擇課次。';}
  };
- lesson.addEventListener('change',load);
+ const course=document.getElementById('parent-lesson');
+ const selectCourse=()=>{
+  lesson.value=Array.from(lesson.options).some(o=>o.value===course.value)?course.value:'';
+  panel.hidden=!authorized||!lesson.value;
+  load();
+ };
+ window.addEventListener('parent-course-change',selectCourse);
  form.addEventListener('submit',async e=>{
   e.preventDefault();
   if(!authorized||submit.disabled||!lesson.value)return;
@@ -42,7 +48,7 @@ export function setupWorksheetReview(){
   const next=state.phase==='parent';
   if(next===authorized)return;
   authorized=next;panel.hidden=!next;
-  if(next){load();return;}
+  if(next){selectCourse();return;}
   sequence++;numbers.value='';revision=null;status.textContent='';setControls(false);
  };
 }
