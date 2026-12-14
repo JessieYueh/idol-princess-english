@@ -1,0 +1,9 @@
+/* Keep the two similar-looking characters close enough to compare. */
+#shapeChoices.row {
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+#shapeChoices > button {
+  min-width: 3.25rem;
+  min-height: 3rem;
+}
