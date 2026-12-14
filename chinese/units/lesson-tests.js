@@ -201,7 +201,7 @@
    }
    cloudHandwritingMarks=new Set([...reviewed].filter(([,item])=>item.grade==='wrong').map(([id])=>id));
    renderRecords();
-  }).catch(()=>{});
+  }).catch(()=>{}):Promise.resolve();
   await Promise.all([local,remote]);
  }
  function showRecords(){
