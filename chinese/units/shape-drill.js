@@ -5,7 +5,7 @@
  const anchor=document.querySelector('.steps');
  if(!anchor||!words.length)return;
  const section=document.createElement('section');section.id='shapeDrill';section.className='shape-drill';
- section.innerHTML='<h2>形近字辨認 · '+words.length+' 組 🔎</h2><p class="hint">看注音和語境選出正確的字；選錯會加入本課錯題紀錄。</p><p id="shapeProgress"></p><p id="shapePrompt"></p><div id="shapeChoices" class="row"></div><p id="shapeFeedback" role="status"></p><button id="shapeNext" type="button" class="primary" hidden>下一組 →</button><button id="shapeRestart" type="button" hidden>重新練習</button><button id="shapeMistakes" type="button">查看本課錯題紀錄</button>';
+ section.innerHTML='<h2>形近字辨認 · '+words.length+' 組 🔎</h2><p class="hint">看注音和語境選出正確的字；選錯會加入本課錯題紀錄。</p><p id="shapeProgress"></p><p id="shapePrompt"></p><div id="shapeChoices" style="display:inline-grid;grid-template-columns:max-content max-content;gap:8px;max-width:100%"></div><p id="shapeFeedback" role="status"></p><button id="shapeNext" type="button" class="primary" hidden>下一組 →</button><button id="shapeRestart" type="button" hidden>重新練習</button><button id="shapeMistakes" type="button">查看本課錯題紀錄</button>';
  anchor.before(section);
  const progress=document.getElementById('shapeProgress'),prompt=document.getElementById('shapePrompt'),choices=document.getElementById('shapeChoices'),feedback=document.getElementById('shapeFeedback'),next=document.getElementById('shapeNext'),restart=document.getElementById('shapeRestart'),mistakes=document.getElementById('shapeMistakes');
  let order=[],position=0,firstTry=0,tried=false,solved=false;
