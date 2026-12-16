@@ -68,7 +68,7 @@ footer { padding: 8px 0; }
   :root { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; font-size: 10pt; }
   body { max-width: none; padding: 0; }
   header, section { border: 0; border-radius: 0; padding: 0; margin: 0 0 4mm; }
-  header nav, header audio, #audio-status, #dialogue, #practice, #review, footer, .word-card button { display: none; }
+  header nav, header audio, #audio-status, #dialogue button, #practice, #review, footer, .word-card button { display: none; }
   .hero { grid-template-columns: 1fr 38mm; margin: 0; }
   h1 { font-size: 20pt; }
   #vocabulary h2 { font-size: 14pt; }
@@ -78,4 +78,12 @@ footer { padding: 8px 0; }
   .word-top .meaning-picture { width: 17mm; height: 15mm; }
   .word-top h3 { font-size: 15pt; }
   .word-card p { margin: 0 0 1.1mm; }
+}
+@media screen { #answer-sheet { display:none } }
+@media print {
+  #dialogue, #answer-sheet { break-before:page }
+  .dialog-card { break-inside:avoid }
+  #answer-sheet { columns:2; column-gap:10mm }
+  #answer-sheet h2 { column-span:all }
+  #answer-sheet p { break-inside:avoid }
 }

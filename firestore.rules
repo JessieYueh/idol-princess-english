@@ -97,6 +97,30 @@ service cloud.firestore {
         request.resource.data.grade in ['correct','wrong'] &&
         request.resource.data.reviewedAt == request.time;
     }
+    match /schoolEnglish/{lesson}/results/{id} {
+      function validLesson() { return lesson in ['l3','l4']; }
+      allow read: if validLesson() && (approvedDevice() || parent());
+      allow create: if validLesson() && approvedDevice() &&
+        id.matches('[A-Za-z0-9]{20}') &&
+        request.resource.data.keys().hasOnly(['question','result','grade','createdAt']) &&
+        request.resource.data.question.matches('a[0-3]|b[0-457]|c[016]|d[0256]|e[0-7]|f[0-2]') &&
+        (request.resource.data.result is bool || request.resource.data.result == null) &&
+        request.resource.data.grade == null && request.resource.data.createdAt == request.time;
+      allow update: if validLesson() && parent() && resource.data.question.matches('[ef][0-7]') &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['grade','reviewedAt']) &&
+        request.resource.data.grade is bool && request.resource.data.reviewedAt == request.time;
+      match /private/answer {
+        allow get: if validLesson() && (parent() || (approvedDevice() && resource.data.owner == request.auth.uid));
+        allow create: if validLesson() && approvedDevice() &&
+          !exists(/databases/$(database)/documents/schoolEnglish/$(lesson)/results/$(id)) &&
+          getAfter(/databases/$(database)/documents/schoolEnglish/$(lesson)/results/$(id)).data.question.matches('[ef][0-7]') &&
+          request.resource.data.keys().hasOnly(['owner','response','ink']) &&
+          request.resource.data.owner == request.auth.uid &&
+          request.resource.data.response is string && request.resource.data.response.size() <= 2000 &&
+          request.resource.data.ink is string && request.resource.data.ink.size() <= 600000;
+      }
+    }
+
     match /homework/gept {
       allow get: if approvedDevice() || parent();
       allow create: if parent() &&

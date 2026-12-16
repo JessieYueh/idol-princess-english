@@ -1,13 +1,13 @@
 // Spelling blocks are visual cues. The stress line lists spoken syllables separately.
 export default {
-  sunny: [['su', 'nn', 'y'], '2 音節，重音在第 1 音節（SUN-ee）', 'sun 加 -y 前再寫一個 n，拼成 sunny。', 'It is sunny. Let’s play outside.', '天氣晴朗，我們到外面玩吧。'],
-  rainy: [['r', 'ai', 'n', 'y'], '2 音節，重音在第 1 音節（RAIN-ee）', 'rain 加 -y；ai 是一組字母，發 /eɪ/。', 'It is rainy. Take an umbrella.', '下雨了，帶把雨傘吧。'],
+  sunny: [['sun', 'ny'], '2 音節，重音在第 1 音節（SUN-ee）', 'sun 加 -y 前再寫一個 n，拼成 sunny。', 'It is sunny. Let’s play outside.', '天氣晴朗，我們到外面玩吧。'],
+  rainy: [['rain', 'y'], '2 音節，重音在第 1 音節（RAIN-ee）', 'rain 加 -y；ai 是一組字母，發 /eɪ/。', 'It is rainy. Take an umbrella.', '下雨了，帶把雨傘吧。'],
   windy: [['wind', 'y'], '2 音節，重音在第 1 音節（WIN-dee）', 'wind 加 -y；這裡的 i 發 /ɪ/，拼字保留 d。', 'It is windy. Hold on to your hat.', '風很大，抓緊你的帽子。'],
-  cloudy: [['cl', 'ou', 'd', 'y'], '2 音節，重音在第 1 音節（CLOUD-ee）', 'cloud 加 -y；ou 一起發 /aʊ/，兩個字母都要寫。', 'It is cloudy. I can’t see the sun.', '天氣多雲，我看不到太陽。'],
+  cloudy: [['cloud', 'y'], '2 音節，重音在第 1 音節（CLOUD-ee）', 'cloud 加 -y；ou 一起發 /aʊ/，兩個字母都要寫。', 'It is cloudy. I can’t see the sun.', '天氣多雲，我看不到太陽。'],
   hot: [['h', 'o', 't'], '1 音節，整個字重讀', 'h、o、t 是拼字分塊；字尾只有一個 t。', 'It is hot. Let’s drink some water.', '天氣很熱，我們喝點水吧。'],
   warm: [['w', 'ar', 'm'], '1 音節，整個字重讀', '拼作 w + ar + m；中間是 a，字尾是 m。', 'It is warm in the garden.', '花園裡很溫暖。'],
   cool: [['c', 'oo', 'l'], '1 音節，整個字重讀', 'oo 是一組字母，發 /uː/；別漏掉第二個 o。', 'It is cool in the morning.', '早晨很涼爽。'],
-  cold: [['c', 'ol', 'd'], '1 音節，整個字重讀', '按順序寫 o、l、d，別漏掉結尾的 d。', 'It is cold. Put on your coat.', '天氣很冷，穿上外套吧。'],
+  cold: [['c', 'old'], '1 音節，整個字重讀', '按順序寫 o、l、d，別漏掉結尾的 d。', 'It is cold. Put on your coat.', '天氣很冷，穿上外套吧。'],
   art: [['ar', 't'], '1 音節，整個字重讀', 'ar 是一組字母，字尾是 t。', 'I like art. I draw flowers in class.', '我喜歡美術，我在課堂上畫花朵。'],
   Chinese: [['Chi', 'nese'], '2 音節，重音在第 2 音節（chi-NESE）', '大寫 C；結尾拼作 -nese。', 'I read a story in Chinese class.', '我在國語課讀了一篇故事。'],
   music: [['mu', 'sic'], '2 音節，重音在第 1 音節（MU-sic）', 's 在這裡發 /z/；最後拼 c。', 'We sing together in music class.', '我們在音樂課一起唱歌。'],

@@ -22,6 +22,7 @@ async function pageFor(n, width, height, options = {}) {
     if (!options.realGate && url.pathname.endsWith('/scripts/homework-access.js')) {
       return route.fulfill({contentType: 'application/javascript', body: 'document.addEventListener("DOMContentLoaded", () => { delete document.documentElement.dataset.homeworkCheck; const loading = document.getElementById("homework-loading"); if (loading) loading.hidden = true; });'});
     }
+    if (options.speech && url.pathname.endsWith(".mp3")) return route.abort();
     if (options.brokenImage && url.pathname.endsWith('/images/sunny.svg')) return route.abort();
     return route.continue();
   });
@@ -79,13 +80,17 @@ for (const n of [3, 4]) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       const card = page.locator('#cards .word-card').first();
       await card.getByRole('button',{name:'正常單字'}).click();
+      await page.waitForFunction(() => window.calls.length === 1);
       await card.getByRole('button',{name:'慢速單字'}).click();
+      await page.waitForFunction(() => window.calls.length === 2);
       await card.getByRole('button',{name:'播放例句'}).click();
+      await page.waitForFunction(() => window.calls.length === 3);
       const calls = await page.evaluate(() => window.calls.slice());
       assert.equal(calls.length, 3);
       assert.equal(calls[0].text, n===3?'sunny':'art');
       assert.equal(calls[1].text, calls[0].text);
-      assert.equal(calls[1].rate, 0.65);
+      assert.equal(calls[1].rate, 0.5);
+      assert.equal(calls[2].rate, 0.7);
       assert.equal(calls[0].lang, 'en-US');
       assert.ok(calls[2].text.split(' ').length > 3);
       const dialog = page.locator('.dialog-card').first();
@@ -127,6 +132,7 @@ for (const n of [3, 4]) {
       assert.equal(await page.locator('#prompt img').count(), 0);
       assert.equal(await page.locator('#prompt').textContent(), '聽清楚後拼出單字');
       await page.locator('#hear').click();
+      await page.waitForFunction(() => window.calls.length);
       assert.equal((await page.evaluate(() => window.calls)).length, 1);
       await page.locator('#word-mode').selectOption('picture');
       await page.locator('#start-words').click();
@@ -214,13 +220,26 @@ test('Chromium decodes word and example fallback audio without device speech', a
   const {page,context} = await pageFor(3,390,844,{fallbackAudio:true});
   try {
     const sunny = page.locator('#word-sunny');
-    await sunny.getByRole('button',{name:'慢速單字'}).click();
-    await page.waitForFunction(() => document.getElementById('audio').currentTime > 0.05);
-    assert.equal(await page.locator('#audio').evaluate(audio => audio.playbackRate), 0.65);
+    const elapsed = await sunny.evaluate(async card => {
+      const audio = document.getElementById("audio");
+      const durations = [];
+      for (const name of ["正常單字", "慢速單字"]) {
+        const ended = new Promise(resolve => audio.addEventListener("ended", resolve, {once:true}));
+        const playing = new Promise(resolve => audio.addEventListener("playing", resolve, {once:true}));
+        Array.from(card.querySelectorAll("button")).find(b => b.textContent === name).click();
+        const start = await playing;
+        durations.push((await ended).timeStamp - start.timeStamp);
+      }
+      return durations;
+    });
+    console.log("normal and slow ms", elapsed);
+    assert.ok(elapsed[1] > elapsed[0] * 1.6);
+
+    assert.equal(await page.locator('#audio').evaluate(audio => audio.playbackRate), 0.5);
     await sunny.getByRole('button',{name:'播放例句'}).click();
     await page.waitForFunction(() => {
       const audio = document.getElementById('audio');
-      return audio.currentSrc.includes('phrase-') && audio.currentTime > 0.05;
+      return audio.playbackRate === 0.7 && audio.currentSrc.includes('phrase-') && audio.currentTime > 0.05;
     });
   } finally { await context.close(); }
 });

@@ -70,7 +70,7 @@ function stopAudio() {
   audio.pause();
   $('audio-status').textContent = '';
 }
-function play(lines, rate = 1) {
+function play(lines, rate = 0.7) {
   stopAudio();
   const token = playback;
   $('audio-status').textContent = '播放英文發音…';
@@ -83,22 +83,29 @@ function play(lines, rate = 1) {
   function unavailable() {
     if (token === playback) $('audio-status').textContent = '此裝置無法播放這段發音。請啟用美式英文語音後重試。';
   }
-  function fallback(text) {
+  function say() {
     if (token !== playback) return;
+    const text = lines[index];
     const name = mediaName(text);
     const file = extraAudio[text] || (mediaNames.has(name) ? name + '.mp3' : null);
-    if (!file) { unavailable(); return; }
+    let triedSpeech = false;
+    function useSpeech() {
+      if (token !== playback || triedSpeech || lines[index] !== text) return;
+      triedSpeech = true;
+      audio.onerror = audio.onended = null;
+      if (!synth || !window.SpeechSynthesisUtterance) { unavailable(); return; }
+      speak(text);
+    }
+    if (!file) { useSpeech(); return; }
+    audio.defaultPlaybackRate = rate;
     audio.src = './media/' + file;
     audio.playbackRate = rate;
     audio.preservesPitch = true;
     audio.onended = next;
-    audio.onerror = unavailable;
-    audio.play().catch(unavailable);
+    audio.onerror = useSpeech;
+    audio.play().catch(useSpeech);
   }
-  function say() {
-    if (token !== playback) return;
-    const text = lines[index];
-    if (!synth || !window.SpeechSynthesisUtterance) { fallback(text); return; }
+  function speak(text) {
     const utterance = new SpeechSynthesisUtterance(text.replace(/\bPE\b/g, 'P. E.').replaceAll('’', "'"));
     const voices = synth.getVoices().filter(voice => voice.lang.toLowerCase().replace('_', '-') === 'en-us');
     utterance.lang = 'en-US';
@@ -112,7 +119,7 @@ function play(lines, rate = 1) {
     utterance.onerror = () => {
       if (currentSpeech !== utterance) return;
       currentSpeech = null;
-      fallback(text);
+      unavailable();
     };
     currentSpeech = utterance;
     synth.speak(utterance);
@@ -136,8 +143,12 @@ for (const word of lesson.words) {
   const actions = el('div', '', 'actions');
   const link = el('a', '單字音檔');
   link.href = published + 'media/' + wordId(text) + '.mp3';
-  actions.append(button('正常單字', () => play([text])), button('慢速單字', () => play([text], 0.65)),
-    button('播放例句', () => play([example])), link);
+  const dictionary = el('a', '劍橋字典');
+  dictionary.href = 'https://dictionary.cambridge.org/zht/詞典/英語-漢語-繁體/' + encodeURIComponent(text);
+  dictionary.target = '_blank';
+  dictionary.rel = 'noopener';
+  actions.append(button('正常單字', () => play([text], 1)), button('慢速單字', () => play([text], 0.5)),
+    button('播放例句', () => play([example])), link, dictionary);
   card.append(top, chunks, el('p', stress), el('p', hint, 'hint'), el('p', example), el('p', translation, 'translation'), actions);
   $('cards').append(card);
 }
@@ -253,29 +264,47 @@ function redraw() {
   canvas.height = Math.round(rect.height * (window.devicePixelRatio || 1));
   paint(canvas, strokes, canvas.width, canvas.height);
 }
-function point(event) {
-  const rect = canvas.getBoundingClientRect();
-  const clamp = n => Math.max(0, Math.min(1, n));
-  return [clamp((event.clientX - rect.left) / rect.width), clamp((event.clientY - rect.top) / rect.height)];
+let writingRect;
+function beginStroke(id, event) {
+  if (activePointer !== null || $('submit').disabled) return;
+  activePointer = id;
+  writingRect = canvas.getBoundingClientRect();
+  strokes.push([]);
+  undone = [];
+  extendStroke(id, event);
+}
+function extendStroke(id, event) {
+  if (activePointer !== id) return;
+  const x = (event.clientX - writingRect.left) / writingRect.width;
+  const y = (event.clientY - writingRect.top) / writingRect.height;
+  if (x < 0 || x > 1 || y < 0 || y > 1) {
+    activePointer = null;
+    return;
+  }
+  strokes.at(-1).push([x, y]);
+  redraw();
 }
 canvas.onpointerdown = event => {
-  if (activePointer !== null || event.button !== 0 || $('submit').disabled) return;
-  activePointer = event.pointerId;
-  canvas.setPointerCapture(event.pointerId);
-  strokes.push([point(event)]);
-  undone = [];
-  redraw();
+  if (event.pointerType === 'touch' || event.button !== 0) return;
+  beginStroke(event.pointerId, event);
+  if (activePointer === event.pointerId) canvas.setPointerCapture(event.pointerId);
 };
-canvas.onpointermove = event => {
-  if (activePointer !== event.pointerId) return;
-  const last = strokes.at(-1);
-  if (last.length >= 1000) return;
-  last.push(point(event));
-  redraw();
-};
+canvas.onpointermove = event => extendStroke(event.pointerId, event);
 canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = event => {
-  if (event.pointerId === activePointer) activePointer = null;
+  if (activePointer === event.pointerId) activePointer = null;
 };
+for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  canvas.addEventListener(type, event => {
+    event.preventDefault();
+    for (const touch of event.changedTouches) {
+      const id = 'touch-' + touch.identifier;
+      if (type === 'touchstart' && touch.touchType !== 'stylus') beginStroke(id, touch);
+      else if (type === 'touchmove') extendStroke(id, touch);
+      else if (id === activePointer) activePointer = null;
+    }
+  }, {passive:false});
+}
+window.addEventListener('blur', () => { activePointer = null; });
 window.addEventListener('resize', redraw);
 $('undo').onclick = () => {
   if (activePointer !== null || !strokes.length) return;
@@ -357,6 +386,13 @@ $('submit').onclick = () => {
   else if (response && q.group === 4) correct = response.replace(/\s+/g, ' ') === q.answer;
   const record = {q, response, correct, ink: q.options ? [] : strokes};
   run.records.push(record);
+  if (!family && window.homeworkAccessState === 'allowed') record.uploadFailed = true;
+  if (family) family.submit(record).catch(() => {
+    record.uploadFailed = true;
+    saveAttempts();
+    syncFailure();
+    showReview(true);
+  });
   recordWord(q.word, correct);
   stopAudio();
   $('feedback').textContent = run.exam ? '已交卷此題。' :
@@ -432,7 +468,8 @@ function showReview(openLatest = false) {
       if (q.group === 5 && response && normalizeSentence(response) === normalizeSentence(q.answer)) {
         row.append(el('p', '鍵盤答案與參考句相符，可核對是否給分。'));
       }
-      if (!q.options) {
+      if (record.uploadFailed) row.append(el('p', '此題未同步'));
+      if (!q.options && (!record.remoteId || record.uploadFailed)) {
         const grade = correct => {
           if (record.correct === correct) return;
           record.correct = correct;
@@ -457,3 +494,112 @@ $('start-words').onclick = () => {
 $('start-exam').onclick = () => start(examQuestions(), '六大題模擬考', true);
 renderProgress();
 showReview();
+
+const bank = new Map(examQuestions().map(q => [q.id, q]));
+const sheet = el('section');
+sheet.id = 'answer-sheet';
+sheet.append(el('h2', '模擬考參考答案'));
+for (const q of bank.values()) {
+  sheet.append(el('p', headings[q.group][0] + '　' + q.prompt + '　' + displayAnswer(q)));
+}
+$('review').after(sheet);
+
+let family;
+let stopListening;
+let generation = 0;
+const syncStatus = el('p');
+syncStatus.setAttribute('role', 'status');
+const familyRows = el('div');
+$('review').append(syncStatus, familyRows);
+function syncFailure() {
+  syncStatus.textContent = '家庭同步未完成，未同步的作答僅存於本機。';
+}
+function renderFamily(rows) {
+  const latest = new Map();
+  const grades = new Map();
+  for (const row of rows) {
+    if (!bank.has(row.question)) continue;
+    if (!latest.has(row.question)) latest.set(row.question, row);
+    if (typeof row.grade === 'boolean') grades.set(row.id, row.grade);
+  }
+  let changed = false;
+  for (const attempt of [...attempts, ...(run ? [run] : [])]) {
+    for (const record of attempt.records) {
+      if (!grades.has(record.remoteId) || grades.get(record.remoteId) === record.correct) continue;
+      record.correct = grades.get(record.remoteId);
+      if (latest.get(record.q.id)?.id === record.remoteId) recordWord(record.q.word, record.correct);
+      changed = true;
+    }
+  }
+  if (changed) { saveAttempts(); showReview(true); }
+  const wasOpen = familyRows.querySelector('details')?.open;
+  const wrong = [...latest.values()].filter(row => (row.grade ?? row.result) === false);
+  const words = [...latest.keys()].filter(id => id.startsWith('e')).length;
+  familyRows.replaceChildren(el('h3', '家庭進度｜已練習 ' + words + ' / 8 字'));
+  if (wrong.length) familyRows.append(button('家庭錯題重練（' + wrong.length + '）',
+    () => start(wrong.map(row => bank.get(row.question)), '家庭錯題重練')));
+  const list = el('details');
+  list.open = Boolean(wasOpen);
+  list.append(el('summary', '最近 300 題與家長審核'));
+  for (const row of rows) {
+    const q = bank.get(row.question);
+    if (!q) continue;
+    const result = row.grade ?? row.result;
+    const item = el('div', '', 'review-row');
+    item.append(el('p', row.createdAt.toDate().toLocaleString('zh-TW') + '　' + q.prompt +
+      '　' + (result === null ? '待批改' : result ? '正確' : '錯題')));
+    if (!q.options) {
+      const view = el('div');
+      const open = button('家長查看作答', async () => {
+        try {
+          const parent = await family.parent();
+          const {response, paths} = await parent.answer(row.id);
+          const preview = el('canvas', '', 'review-ink');
+          preview.width = 540;
+          preview.height = 180;
+          paint(preview, paths, 540, 180);
+          const mark = async grade => {
+            try { await parent.grade(row.id, grade); }
+            catch { view.append(el('p', '批改未儲存，請確認家長權限。')); }
+          };
+          view.replaceChildren(el('p', '作答：' + response), preview, el('p', '參考答案：' + q.answer),
+            button('批改為正確', () => mark(true)), button('列入錯題', () => mark(false)),
+            button('收起', () => view.replaceChildren()));
+        } catch { view.replaceChildren(el('p', '請確認家長登入與審核權限。')); }
+      });
+      item.append(open, view);
+    }
+    list.append(item);
+  }
+  familyRows.append(list);
+}
+async function accessChanged() {
+  const token = ++generation;
+  stopListening?.();
+  stopListening = null;
+  family = null;
+  familyRows.replaceChildren();
+  syncStatus.textContent = '';
+  if (window.homeworkAccessState !== 'allowed') return;
+  showReview();
+  syncStatus.textContent = '正在連線至家庭進度…';
+  try {
+    const {connect} = await import('./family.js');
+    if (token !== generation) return;
+    const connection = await connect(lesson.n, rows => {
+      if (token !== generation) return;
+      family = connection;
+      if (!familyRows.childElementCount) syncStatus.textContent = '';
+      renderFamily(rows);
+    }, () => {
+      if (token !== generation) return;
+      family = null;
+      familyRows.replaceChildren();
+      syncFailure();
+    });
+    if (token !== generation) connection.stop();
+    else stopListening = connection.stop;
+  } catch { if (token === generation) syncFailure(); }
+}
+window.addEventListener('homework-access-change', accessChanged);
+accessChanged();
