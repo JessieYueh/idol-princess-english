@@ -23,3 +23,12 @@ button.primary:hover,.action:hover{background:#203e8a}
 #sound-controls:not(:empty){margin-bottom:10px}
 @media(max-width:640px){.arena-hero{grid-template-columns:minmax(0,1fr);gap:14px}.arena-photo img{height:clamp(130px,34vw,182px)}}
 @media(max-width:380px){main{padding-inline:10px}.score{grid-template-columns:repeat(3,minmax(0,1fr));font-size:.82rem}.score>div{padding-inline:6px}}
+
+.word-card .word-picture {
+  display:block;
+  width:100%;
+  max-width:300px;
+  height:auto;
+  margin:0 auto 12px;
+  border-radius:14px;
+}

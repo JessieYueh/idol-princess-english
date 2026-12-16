@@ -22,7 +22,7 @@ async function pageFor(n, width, height, options = {}) {
     if (!options.realGate && url.pathname.endsWith('/scripts/homework-access.js')) {
       return route.fulfill({contentType: 'application/javascript', body: 'document.addEventListener("DOMContentLoaded", () => { delete document.documentElement.dataset.homeworkCheck; const loading = document.getElementById("homework-loading"); if (loading) loading.hidden = true; });'});
     }
-    if (options.speech && url.pathname.endsWith(".mp3")) return route.abort();
+
     if (options.brokenImage && url.pathname.endsWith('/images/sunny.svg')) return route.abort();
     return route.continue();
   });
@@ -91,6 +91,7 @@ for (const n of [3, 4]) {
       assert.equal(calls[1].text, calls[0].text);
       assert.equal(calls[1].rate, 0.5);
       assert.equal(calls[2].rate, 0.7);
+      assert.equal(calls[0].rate, 0.88);
       assert.equal(calls[0].lang, 'en-US');
       assert.ok(calls[2].text.split(' ').length > 3);
       const dialog = page.locator('.dialog-card').first();
@@ -98,6 +99,10 @@ for (const n of [3, 4]) {
       await dialog.getByRole('button',{name:'播放完整對話'}).click();
       await page.waitForFunction(() => window.calls.length === 5);
       const gap = await page.evaluate(() => window.calls[4].start - window.calls[3].start);
+      const originalUrl = page.url();
+      await card.getByRole('button',{name:'單字音檔'}).click();
+      assert.equal(page.url(), originalUrl);
+      assert.equal(await page.evaluate(() => window.calls.at(-1).text), calls[0].text);
       assert.ok(gap >= 1500, 'dialogue gap: '+gap);
       await page.evaluate(() => window.scrollTo(0, 0));
       await screenshot(page, 'local-l'+n+'-phone');

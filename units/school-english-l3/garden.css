@@ -79,7 +79,7 @@ footer { padding: 8px 0; }
   .word-top h3 { font-size: 15pt; }
   .word-card p { margin: 0 0 1.1mm; }
 }
-@media screen { #answer-sheet { display:none } }
+@media screen { .print-audio, #answer-sheet { display:none } }
 @media print {
   #dialogue, #answer-sheet { break-before:page }
   .dialog-card { break-inside:avoid }

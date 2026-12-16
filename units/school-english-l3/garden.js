@@ -48,6 +48,7 @@ function picture(word, hint = false) {
 const audio = $('audio');
 const extraAudio = lesson.n === 3 ? weatherAudio : subjectsAudio;
 const synth = window.speechSynthesis;
+synth?.getVoices();
 let playback = 0;
 let pauseTimer = 0;
 let currentSpeech;
@@ -86,31 +87,36 @@ function play(lines, rate = 0.7) {
   function say() {
     if (token !== playback) return;
     const text = lines[index];
+    if (synth && window.SpeechSynthesisUtterance) {
+      try {
+        speak(text);
+        return;
+      } catch {
+        currentSpeech = null;
+      }
+    }
+    fallback(text);
+  }
+  function fallback(text) {
+    if (token !== playback) return;
     const name = mediaName(text);
     const file = extraAudio[text] || (mediaNames.has(name) ? name + '.mp3' : null);
-    let triedSpeech = false;
-    function useSpeech() {
-      if (token !== playback || triedSpeech || lines[index] !== text) return;
-      triedSpeech = true;
-      audio.onerror = audio.onended = null;
-      if (!synth || !window.SpeechSynthesisUtterance) { unavailable(); return; }
-      speak(text);
-    }
-    if (!file) { useSpeech(); return; }
+    if (!file) { unavailable(); return; }
     audio.defaultPlaybackRate = rate;
     audio.src = './media/' + file;
     audio.playbackRate = rate;
     audio.preservesPitch = true;
     audio.onended = next;
-    audio.onerror = useSpeech;
-    audio.play().catch(useSpeech);
+    audio.onerror = unavailable;
+    audio.play().catch(unavailable);
   }
   function speak(text) {
     const utterance = new SpeechSynthesisUtterance(text.replace(/\bPE\b/g, 'P. E.').replaceAll('’', "'"));
     const voices = synth.getVoices().filter(voice => voice.lang.toLowerCase().replace('_', '-') === 'en-us');
     utterance.lang = 'en-US';
-    utterance.rate = rate;
-    utterance.voice = voices.find(voice => /premium|enhanced|natural/i.test(voice.name)) || voices[0] || null;
+    utterance.rate = rate === 1 ? 0.88 : rate;
+    utterance.voice = voices.find(voice => /premium|enhanced|natural/i.test(voice.name)) ||
+      voices.find(voice => /Samantha|Ava|Allison|Google US English/i.test(voice.name)) || voices[0] || null;
     utterance.onend = () => {
       if (currentSpeech !== utterance) return;
       currentSpeech = null;
@@ -119,7 +125,7 @@ function play(lines, rate = 0.7) {
     utterance.onerror = () => {
       if (currentSpeech !== utterance) return;
       currentSpeech = null;
-      unavailable();
+      fallback(text);
     };
     currentSpeech = utterance;
     synth.speak(utterance);
@@ -141,14 +147,15 @@ for (const word of lesson.words) {
   chunks.setAttribute('aria-label', '拼字分塊');
   for (const block of blocks) chunks.append(el('span', block, block.trim() ? 'chunk' : 'word-space'));
   const actions = el('div', '', 'actions');
-  const link = el('a', '單字音檔');
-  link.href = published + 'media/' + wordId(text) + '.mp3';
+  const link = el('a', '開啟單字卡發音');
+  link.className = 'print-audio';
+  link.href = published + '#' + card.id;
   const dictionary = el('a', '劍橋字典');
   dictionary.href = 'https://dictionary.cambridge.org/zht/詞典/英語-漢語-繁體/' + encodeURIComponent(text);
   dictionary.target = '_blank';
   dictionary.rel = 'noopener';
   actions.append(button('正常單字', () => play([text], 1)), button('慢速單字', () => play([text], 0.5)),
-    button('播放例句', () => play([example])), link, dictionary);
+    button('播放例句', () => play([example])), button('單字音檔', () => play([text], 1)), link, dictionary);
   card.append(top, chunks, el('p', stress), el('p', hint, 'hint'), el('p', example), el('p', translation, 'translation'), actions);
   $('cards').append(card);
 }
@@ -603,3 +610,11 @@ async function accessChanged() {
 }
 window.addEventListener('homework-access-change', accessChanged);
 accessChanged();
+
+function focusLinkedCard() {
+  if (location.hash.startsWith('#word-') && window.homeworkAccessState === 'allowed') {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'});
+  }
+}
+window.addEventListener('homework-access-change', focusLinkedCard);
+focusLinkedCard();

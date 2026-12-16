@@ -29,6 +29,13 @@ function pronunciation(text) {
 }
 function card(row) {
   const item=make('article',null,'word-card');
+  const illustration=make('img',null,'word-picture');
+  illustration.src='./pictures/'+encodeURIComponent(row.word)+'.webp';
+  illustration.alt=row.meaning+'的圖解';
+  illustration.width=360;
+  illustration.height=216;
+  illustration.onerror=()=>illustration.remove();
+  item.append(illustration);
   const word=make('h3',row.word);word.lang='en';item.append(word,make('p',row.meaning));
   const sentence=make('p',row.example);sentence.lang='en';
   item.append(sentence,make('p',row.translation,'quiet small'));
