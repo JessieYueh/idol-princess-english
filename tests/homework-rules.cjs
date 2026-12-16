@@ -93,7 +93,11 @@ test('Handwriting submission and assessment are confined to approved roles',asyn
   await assertSucceeds(getDoc(attempt(reviewer)));
   await assertSucceeds(updateDoc(attempt(reviewer),{grade:'correct',reviewedAt:serverTimestamp()}));
   await assertFails(getDoc(attempt(guest)));
-  await assertFails(getDoc(attempt(child)));
+  // The originating approved device reads its own review. A sibling device cannot.
+  const sibling='qaOtherDevice0000123456789';
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'homeworkDevices',sibling),{enabled:true}));
+  await assertFails(getDoc(attempt(role(sibling,'anonymous'))));
+  assert.equal((await getDoc(attempt(child))).data().grade,'correct');
   await assertFails(updateDoc(attempt(child),{grade:'wrong',reviewedAt:serverTimestamp()}));
  }finally{await env.cleanup();}
 });

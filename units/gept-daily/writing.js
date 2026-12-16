@@ -114,6 +114,9 @@ function card(row,num,date) {
    undo.disabled=clear.disabled=!paths.length||Boolean(active);
  }
  function store(notice='') {
+   resetReview();
+   try {localStorage.removeItem(key+'.submission');} catch {}
+   document.getElementById('writing-sync-status').textContent='';
    const persisted=save(key,paths);
    msg.textContent=persisted?notice:'這個瀏覽器暫時無法儲存筆跡，重新載入後可能清空。';
    buttons();
@@ -154,6 +157,49 @@ function card(row,num,date) {
    extend(e);draw();
  });
  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,finish);
+ const review=make('p',null,'quiet small');
+ holder.append(review);
+ let stopReview, revision=0;
+ function resetReview() {
+   revision++;
+   stopReview?.();
+   stopReview=null;
+   review.textContent='';
+ }
+ async function subscribe(id) {
+   resetReview();
+   const token=revision;
+   try {
+     const {watchDaily}=await import('../../scripts/english-ink.js');
+     const stop=await watchDaily(id, grade=>{
+       if(token===revision)review.textContent=grade===null?'已同步，待家長確認。':grade?'家長已確認答對。':'家長已確認寫錯，請再練習。';
+     },()=>{if(token===revision)review.textContent='無法更新批改結果，請連線後重試。';});
+     if(token===revision)stopReview=stop;
+     else stop();
+   } catch {if(token===revision)review.textContent='目前無法讀取家長批改。';}
+ }
+ try {
+   const previous=localStorage.getItem(key+'.submission');
+   if(previous&&paths.length)subscribe(previous);
+ } catch {}
+ async function sync() {
+   finish();
+   if(!paths.length)return false;
+   const snapshot=document.createElement('canvas');
+   snapshot.width=800;
+   snapshot.height=280;
+   const pen=snapshot.getContext('2d');
+   paint(pen,paths,400,140,800,280);
+   if(!pen.getImageData(0,0,800,280).data.some((v,i)=>i%4===3&&v))return false;
+   const token=revision;
+   const {uploadDaily}=await import('../../scripts/english-ink.js');
+   const id=await uploadDaily(date,row.word,snapshot.toDataURL('image/png'));
+   if(token!==revision)throw Error('筆跡已變更');
+   try {localStorage.setItem(key+'.submission',id);} catch {}
+   review.textContent='已同步。';
+   await subscribe(id);
+   return true;
+ }
  const observer=new ResizeObserver(()=>draw());
  observer.observe(canvas);
  // Save unfinished input if a navigation or device interruption happens mid-stroke.
@@ -161,13 +207,29 @@ function card(row,num,date) {
  window.addEventListener('pagehide',onPageHide);
  buttons();
  return {
-   element:holder,
-   dispose(){window.removeEventListener('pagehide',onPageHide);finish();observer.disconnect();if(frame)cancelAnimationFrame(frame);}
+   element:holder,sync,
+   dispose(){resetReview();window.removeEventListener('pagehide',onPageHide);finish();observer.disconnect();if(frame)cancelAnimationFrame(frame);}
  };
 }
 export function setupWriting(panel,list,jump) {
  let day=null,cards=[];
+ const send=panel.querySelector('#sync-writing');
+ const status=panel.querySelector('#writing-sync-status');
+ send.onclick=async()=>{
+   const current=cards;
+   send.disabled=true;
+   status.textContent='正在同步筆跡…';
+   const results=await Promise.allSettled(current.map(board=>board.sync()));
+   if(current!==cards)return;
+   const count=results.filter(item=>item.value===true).length;
+   const failures=results.filter(item=>item.status==='rejected').length;
+   send.disabled=false;
+   status.textContent=failures?'已同步 '+count+' 題，另有 '+failures+' 題未同步。請確認連線與授權後重試。':
+     count?'已同步 '+count+' 題筆跡，可請家長審核。':'請先在書寫區寫下答案。';
+ };
  const hide=()=>{
+   send.disabled=false;
+   status.textContent='';
    for(const board of cards)board.dispose();
    cards=[];day=null;list.replaceChildren();panel.hidden=jump.hidden=true;
  };

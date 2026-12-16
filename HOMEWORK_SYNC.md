@@ -31,3 +31,10 @@ firebase emulators:exec --only firestore --project demo-homework-qa 'node --test
 重新載入後資料仍在、重練保留首次結果、停用台立即失去權限而另一台仍可用，
 且停用台不能再由國語入口使用網站通行畫面。這並非實體 iPad／iPhone Safari
 或正式環境驗收。
+
+## 英文手寫同步與家長審核
+
+- 每日英檢在「書寫背單字」底部按「同步筆跡」送出當天有筆跡的題目。相同裝置、日期、單字及相同筆跡重送會沿用同一筆審核，重寫後再次同步才送出新版。家長批改會顯示在該題下方，與選擇題成績分開。
+- 英文第三、四課在確認手寫答案後可同步單題。在「成績、家長批改與錯題」按「同步筆跡」可補傳這個瀏覽器保留的最近八輪手寫作答。請在原作答裝置操作。家長判錯會納入錯題重練。
+- 家長到 `devices/#english-review` 用授權的 Google 帳號登入，選擇課程後重新整理。每日英檢顯示最近 30 筆；第三、四課從最近 100 筆結果中顯示最多 30 筆書寫題。只有原裝置與授權家長可讀原稿，只有家長可寫入雲端批改。
+- Firebase 專案 `family-homework-133bb` 的 Firestore Rules 要包含 `englishDailyInk` 和 `schoolEnglish` 兩段規則以及共用的 `approvedDevice()`、`parent()`、`dateFormat()`。發布前比對線上版本並保留其他課程規則。僅部署 GitHub Pages 無法更新 Firestore 權限。

@@ -333,10 +333,12 @@ $('clear').onclick = () => {
 };
 
 function start(questions, title, exam = false) {
+  if (run?.records.length && !run.finished) attempts = read(reviewKey, attempts);
   run = {questions, title, exam, index: 0, records: [], selected: null};
   showQuestion();
 }
 function showQuestion() {
+  $('sync-current').hidden = true;
   stopAudio();
   const q = run.questions[run.index];
   run.selected = null;
@@ -395,11 +397,14 @@ $('submit').onclick = () => {
   else if (response && q.group === 4) correct = response.replace(/\s+/g, ' ') === q.answer;
   const record = {q, response, correct, ink: q.options ? [] : strokes};
   run.records.push(record);
-  if (!family && window.homeworkAccessState === 'allowed') record.uploadFailed = true;
-  if (family) family.submit(record).catch(() => {
-    record.uploadFailed = true;
-    saveAttempts();
+  saveAttempts();
+  $('sync-current').hidden = !record.ink.length;
+  $('sync-current').disabled = false;
+  if (family) sendRecord(record).then(() => {
+    if (record.ink.length && run.records[run.index] === record) $('feedback').textContent = '筆跡已同步，待家長確認。';
+  }).catch(() => {
     syncFailure();
+    if (record.ink.length && run.records[run.index] === record) $('feedback').textContent = '尚未同步，請按「同步筆跡」重試。';
     showReview(true);
   });
   recordWord(q.word, correct);
@@ -417,13 +422,62 @@ $('response').onkeydown = event => {
   if (event.key === 'Enter' && !event.isComposing) $('submit').click();
 };
 
+const uploading = new WeakMap();
+function sendRecord(record) {
+  if (record.synced) return Promise.resolve();
+  if (uploading.has(record)) return uploading.get(record);
+  const task = import('../../scripts/english-ink.js').then(({uploadSchool}) =>
+    uploadSchool(lesson.n, record, saveAttempts)
+  ).then(() => {
+    record.synced = true;
+    record.uploadFailed = false;
+  }).catch(error => {
+    record.uploadFailed = true;
+    throw error;
+  }).finally(() => {
+    uploading.delete(record);
+    saveAttempts();
+  });
+  uploading.set(record, task);
+  return task;
+}
+
+async function syncInk(records, control, status) {
+  const pending = [...new Set(records.filter(r => r.ink.length && !r.synced))];
+  if (!pending.length) {
+    status.textContent = records.some(r => r.ink.length) ? '筆跡已同步。' : '目前沒有已確認的手寫作答。';
+    return;
+  }
+  const current = () => control !== $('sync-current') || run.records[run.index] === records[0];
+  control.disabled = true;
+  let failed = 0;
+  for (const [index, record] of pending.entries()) {
+    if (current()) status.textContent = '正在同步筆跡 ' + (index + 1) + ' / ' + pending.length;
+    try { await sendRecord(record); }
+    catch { failed++; }
+  }
+  if (!current()) return;
+  control.disabled = false;
+  status.textContent = failed ? failed + ' 題未同步，請確認網路、裝置授權及雲端權限後重試。'
+    : '已同步 ' + pending.length + ' 題筆跡，可請家長審核。';
+  showReview(true);
+}
+$('sync-all').onclick = () => syncInk([...attempts.flatMap(a => a.records), ...(run?.records || [])],
+  $('sync-all'), $('ink-status'));
+$('sync-current').onclick = () => syncInk([run.records[run.index]], $('sync-current'), $('feedback'));
+
 function saveAttempts() {
-  if (!save(reviewKey, attempts)) $('result-status').textContent = '目前無法儲存作答或批改紀錄，請保留此頁。';
+  // Preserve confirmed answers when the iPad closes before the final results screen.
+  const saved = run?.records.length && !run.finished
+    ? [{title:run.title + '（未完成）', exam:false, records:run.records}, ...attempts].slice(0, 8)
+    : attempts;
+  if (!save(reviewKey, saved)) $('result-status').textContent = '目前無法儲存作答或批改紀錄，請保留此頁。';
 }
 $('next').onclick = () => {
   if (!run || run.records.length !== run.index + 1) return;
   if (++run.index < run.questions.length) { showQuestion(); return; }
   stopAudio();
+  run.finished = true;
   attempts = [{title: run.title, exam: run.exam, records: run.records}, ...attempts].slice(0, 8);
   $('result-status').textContent = '已完成本輪。';
   saveAttempts();
@@ -477,7 +531,7 @@ function showReview(openLatest = false) {
       if (q.group === 5 && response && normalizeSentence(response) === normalizeSentence(q.answer)) {
         row.append(el('p', '鍵盤答案與參考句相符，可核對是否給分。'));
       }
-      if (record.uploadFailed) row.append(el('p', '此題未同步'));
+      if (record.ink.length) row.append(el('p', record.synced ? '筆跡已同步' : '按「同步筆跡」確認或補傳'));
       if (!q.options && (!record.remoteId || record.uploadFailed)) {
         const grade = correct => {
           if (record.correct === correct) return;
@@ -526,6 +580,7 @@ function syncFailure() {
 function renderFamily(rows) {
   const latest = new Map();
   const grades = new Map();
+  const received = new Set(rows.map(row => row.id));
   for (const row of rows) {
     if (!bank.has(row.question)) continue;
     if (!latest.has(row.question)) latest.set(row.question, row);
@@ -534,6 +589,11 @@ function renderFamily(rows) {
   let changed = false;
   for (const attempt of [...attempts, ...(run ? [run] : [])]) {
     for (const record of attempt.records) {
+      if (received.has(record.remoteId) && !record.synced) {
+        record.synced = true;
+        record.uploadFailed = false;
+        changed = true;
+      }
       if (!grades.has(record.remoteId) || grades.get(record.remoteId) === record.correct) continue;
       record.correct = grades.get(record.remoteId);
       if (latest.get(record.q.id)?.id === record.remoteId) recordWord(record.q.word, record.correct);
@@ -593,7 +653,7 @@ async function accessChanged() {
   showReview();
   syncStatus.textContent = '正在連線至家庭進度…';
   try {
-    const {connect} = await import('./family.js');
+    const {connect} = await import('./family.js?v=ink2');
     if (token !== generation) return;
     const connection = await connect(lesson.n, rows => {
       if (token !== generation) return;

@@ -1,6 +1,6 @@
 import {words} from './words.js';
 import {taipeiDate, dailyIndex, offsetDate, groupFor, optionsFor,PER_DAY} from './schedule.js';
-import {setupWriting} from './writing.js?v=3';
+import {setupWriting} from './writing.js?v=ink1';
 import {setupQuizSound} from './quiz-sound.js?v=5';
 import {watchSync,recordResult} from '../../scripts/homework-cloud.js?v=runtime-config1';
 

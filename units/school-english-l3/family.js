@@ -15,23 +15,6 @@ export async function connect(lesson, receive, failed) {
     }, failed);
   return {
     stop,
-    async submit(record) {
-      if (!allowed()) throw Error('裝置尚未核准');
-      const ref = d.doc(results);
-      record.remoteId = ref.id;
-      const batch = d.writeBatch(db);
-      batch.set(ref, {
-        question:record.q.id, result:record.correct, grade:null, createdAt:d.serverTimestamp()
-      });
-      if (!record.q.options) {
-        const ink = JSON.stringify(record.ink, (_, value) =>
-          typeof value === 'number' ? Math.round(value * 10000) / 10000 : value);
-        batch.set(d.doc(ref, 'private', 'answer'), {
-          owner:user.uid, response:record.response, ink
-        });
-      }
-      await batch.commit();
-    },
     async parent() {
       const parent = await context('parent');
       if (!parent.auth.currentUser) await signInParent();

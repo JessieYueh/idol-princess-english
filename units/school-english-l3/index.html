@@ -7,7 +7,7 @@
   <script src="../../scripts/homework-config.js"></script>
   <script src="../../scripts/homework-access.js" data-required="true"></script>
   <link rel="stylesheet" href="./garden.css">
-  <script type="module" src="./garden.js"></script>
+  <script type="module" src="./garden.js?v=ink2"></script>
 </head>
 <body data-lesson="3">
   <header id="garden-header">
@@ -63,15 +63,17 @@
         <p id="feedback" role="status"></p>
         <div class="actions">
           <button type="button" id="submit">確認答案</button>
+          <button type="button" id="sync-current" hidden>同步筆跡</button>
           <button type="button" id="next" hidden>下一題</button>
         </div>
       </div>
     </section>
     <section id="review">
       <h2>成績、家長批改與錯題</h2>
-      <p>紀錄儲存在此瀏覽器。家長可在同一裝置核對筆跡及更正結果。</p>
+      <p>按「同步筆跡」可補傳這台裝置保留的手寫作答。家長可在手機或電腦登入<a href="../../devices/#english-review">家長管理 → 英文手寫審核</a>。</p>
       <p id="result-status" role="status"></p>
       <div class="actions"><button type="button" id="retry" hidden>只練錯題</button></div>
+      <button id="sync-all" type="button">同步筆跡</button><p id="ink-status" role="status"></p>
       <div id="attempts"></div>
     </section>
   </main>

@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./arena.css?v=3">
 <script src="../../scripts/homework-config.js?v=runtime-config1"></script>
 <script src="../../scripts/homework-access.js?v=runtime-config1" data-required="true"></script>
-<script type="module" src="./app.js?v=storybook1"></script>
+<script type="module" src="./app.js?v=ink1"></script>
 </head>
 <body>
 <main>
@@ -46,8 +46,10 @@
 <section id="writing-practice" class="panel" aria-labelledby="writing-title" hidden>
 <h2 id="writing-title" tabindex="-1">✍️ 書寫背單字</h2>
 <p>看中文，用 Apple Pencil 或手指在空白格寫出英文。寫完再按「看正確拼法」自己對照。</p>
-<p class="quiet small">筆跡只保存在這個瀏覽器，不跨裝置同步；這區不會自動判分。</p>
+<p class="quiet small">寫完按「同步筆跡」，家長可在手機或電腦登入<a href="../../devices/#english-review">家長管理 → 英文手寫審核</a>。重新書寫後請再同步。</p>
 <div id="writing-list" class="writing-list"></div>
+<button type="button" id="sync-writing" class="primary">同步筆跡</button>
+<p id="writing-sync-status" role="status"></p>
 </section>
 <section class="panel">
 <h2>我的單字本</h2>
