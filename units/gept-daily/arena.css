@@ -27,8 +27,8 @@ button.primary:hover,.action:hover{background:#203e8a}
 .word-card .word-picture {
   display:block;
   width:100%;
-  max-width:300px;
+  max-width:180px;
   height:auto;
   margin:0 auto 12px;
-  border-radius:14px;
+  border-radius:16%;
 }
