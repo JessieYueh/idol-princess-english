@@ -1,2 +1,17 @@
 node_modules/
 *-debug.log
+
+# Local credentials and deployment scratch files
+.env
+.env.*
+.firebase/
+firebase-debug*.log
+gha-creds-*.json
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+application_default_credentials.json
+*.pem
+*.p12
+*.key
+*.pfx

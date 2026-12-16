@@ -1,0 +1,66 @@
+name: Firestore rules
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - tests/*rules*.cjs
+      - .github/firestore/**
+      - .github/workflows/firestore.yml
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish tested rules if the live version matches the previous revision
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check scope
+        id: check
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ -n "$BEFORE" ]] && ! git diff --quiet "$BEFORE" HEAD -- firestore.rules; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - run: npm ci --prefix .github/firestore --ignore-scripts --no-audit --no-fund
+      - run: node --test .github/firestore/deploy.test.mjs
+      - name: Test access rules on an isolated demo project
+        run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          bash .github/firestore/test.sh
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (needs.test.outputs.changed == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: firestore-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify live rules and publish only tested changes
+        env:
+          BEFORE: ${{ github.event.before }}
+          PUBLISH: ${{ needs.test.outputs.changed == 'true' || inputs.publish }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/firestore/deploy.mjs
