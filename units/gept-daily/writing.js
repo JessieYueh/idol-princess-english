@@ -94,7 +94,61 @@ function card(row,num,date) {
  });
  const controls=make('div',null,'controls');
  controls.append(undo,eraserButton,clear,compare);
- holder.append(title,area,controls,answer,msg);
+ const modes=make('div',null,'controls spelling-modes');
+ modes.setAttribute('role','group');
+ modes.setAttribute('aria-label',row.meaning+'的作答方式');
+ const write=button('手寫',()=>chooseMode(false));
+ const type=button('鍵盤輸入',()=>chooseMode(true));
+ modes.append(write,type);
+ const input=make('input',null,'spelling-input');
+ input.type='text';
+ input.lang='en';
+ input.maxLength=40;
+ input.autocomplete='off';
+ input.autocapitalize='none';
+ input.spellcheck=false;
+ input.setAttribute('autocorrect','off');
+ input.setAttribute('aria-label',row.meaning+'的英文拼字');
+ input.placeholder='輸入英文單字';
+ let typing=false;
+ try {
+   input.value=localStorage.getItem(key+'.typed')||'';
+   typing=localStorage.getItem(key+'.mode')==='typed';
+ } catch {}
+ function submissionKey() {
+   return key+(typing?'.typed.submission':'.submission');
+ }
+ function displayMode() {
+   write.setAttribute('aria-pressed',String(!typing));
+   type.setAttribute('aria-pressed',String(typing));
+   input.hidden=!typing;
+   area.hidden=undo.hidden=eraserButton.hidden=clear.hidden=typing;
+   if(!typing)draw();
+ }
+ function chooseMode(useKeyboard) {
+   if(typing===useKeyboard)return;
+   finish();
+   resetReview();
+   reveal(false);
+   msg.textContent='';
+   document.getElementById('writing-sync-status').textContent='';
+   typing=useKeyboard;
+   try {localStorage.setItem(key+'.mode',typing?'typed':'ink');} catch {}
+   displayMode();
+   restoreReview();
+   if(typing)input.focus();
+ }
+ input.oninput=()=>{
+   resetReview();
+   reveal(false);
+   document.getElementById('writing-sync-status').textContent='';
+   try {
+     localStorage.removeItem(submissionKey());
+     localStorage.setItem(key+'.typed',input.value);
+     msg.textContent='';
+   } catch {msg.textContent='無法儲存草稿，請先同步再離開。';}
+ };
+ holder.append(title,modes,area,input,controls,answer,msg);
  function draw(force=false) {
    if(force){if(frame)cancelAnimationFrame(frame);frame=0;}
    if(frame||!ctx)return;
@@ -178,24 +232,36 @@ function card(row,num,date) {
      else stop();
    } catch {if(token===revision)review.textContent='目前無法讀取家長批改。';}
  }
- try {
-   const previous=localStorage.getItem(key+'.submission');
-   if(previous&&paths.length)subscribe(previous);
- } catch {}
+ function restoreReview() {
+   try {
+     const previous=localStorage.getItem(submissionKey());
+     if(previous&&(typing?input.value.trim():paths.length))subscribe(previous);
+   } catch {}
+ }
+ displayMode();
+ restoreReview();
  async function sync() {
    finish();
-   if(!paths.length)return false;
+   if(typing?!input.value.trim():!paths.length)return false;
    const snapshot=document.createElement('canvas');
    snapshot.width=800;
    snapshot.height=280;
    const pen=snapshot.getContext('2d');
-   paint(pen,paths,400,140,800,280);
+   // Both modes use the existing private image submission and grading flow.
+   if(typing) {
+     pen.fillStyle='#113b61';
+     pen.font='bold 72px sans-serif';
+     pen.textBaseline='middle';
+     pen.fillText(input.value.trim(),32,140,736);
+   } else {
+     paint(pen,paths,400,140,800,280);
+   }
    if(!pen.getImageData(0,0,800,280).data.some((v,i)=>i%4===3&&v))return false;
    const token=revision;
    const {uploadDaily}=await import('../../scripts/english-ink.js');
    const id=await uploadDaily(date,row.word,snapshot.toDataURL('image/png'));
    if(token!==revision)throw Error('筆跡已變更');
-   try {localStorage.setItem(key+'.submission',id);} catch {}
+   try {localStorage.setItem(submissionKey(),id);} catch {}
    review.textContent='已同步。';
    await subscribe(id);
    return true;
@@ -218,14 +284,14 @@ export function setupWriting(panel,list,jump) {
  send.onclick=async()=>{
    const current=cards;
    send.disabled=true;
-   status.textContent='正在同步筆跡…';
+   status.textContent='正在同步作答…';
    const results=await Promise.allSettled(current.map(board=>board.sync()));
    if(current!==cards)return;
    const count=results.filter(item=>item.value===true).length;
    const failures=results.filter(item=>item.status==='rejected').length;
    send.disabled=false;
    status.textContent=failures?'已同步 '+count+' 題，另有 '+failures+' 題未同步。請確認連線與授權後重試。':
-     count?'已同步 '+count+' 題筆跡，可請家長審核。':'請先在書寫區寫下答案。';
+     count?'已同步 '+count+' 題作答，可請家長審核。':'請先手寫或輸入答案。';
  };
  const hide=()=>{
    send.disabled=false;

@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#14264c">
 <link rel="icon" href="./arena-top.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../scripts/homework-style.css">
-<link rel="stylesheet" href="./writing.css?v=1">
+<link rel="stylesheet" href="./writing.css?v=choice1">
 <link rel="stylesheet" href="./arena.css?v=3">
 <script src="../../scripts/homework-config.js?v=runtime-config1"></script>
 <script src="../../scripts/homework-access.js?v=runtime-config1" data-required="true"></script>
-<script type="module" src="./app.js?v=ink1"></script>
+<script type="module" src="./app.js?v=choice1"></script>
 </head>
 <body>
 <main>
@@ -20,7 +20,7 @@
 <p><a class="arena-back" href="../../">← 回到英文冒險學習中心</a></p>
 <p class="arena-tag"><img src="./arena-top.svg" width="26" height="26" alt=""> 戰鬥陀螺單字擂台</p>
 <h1>每天 5 個英檢單字</h1>
-<p class="arena-guide">先聽發音、看例句，再上場挑戰。做完選擇題，還有手寫拼字關。</p>
+<p class="arena-guide">先聽發音、看例句，再上場挑戰。拼字練習可用手寫或鍵盤作答。</p>
 </div>
 <figure class="arena-photo"><img src="./arena-battle.webp" width="768" height="511" alt="兩顆戰鬥陀螺在紅色陀螺盤中旋轉碰撞"><figcaption>3・2・1，發射！</figcaption></figure>
 </header>
@@ -34,21 +34,21 @@
 <p id="daily-empty" class="quiet" hidden></p>
 <div id="word-grid" class="grid"></div>
 <div id="local-sound-settings"></div>
-<div class="controls" style="margin-top:14px"><button id="start-quiz" class="primary" type="button" disabled>開始今日小測驗</button><button id="start-review" type="button" disabled>練習待複習單字</button></div>
+<div class="controls" style="margin-top:14px"><button id="start-quiz" class="primary" type="button" disabled>開始今日小測驗</button><button id="start-spelling" type="button" disabled>拼字練習</button><button id="start-review" type="button" disabled>練習待複習單字</button></div>
 </section>
 <section id="quiz-panel" class="panel" hidden aria-labelledby="quiz-heading">
 <h2 id="quiz-heading" tabindex="-1">單字小測驗</h2>
 <div id="sound-controls"></div>
 <p class="quiet">選出最符合的中文意思。每題送出後會同步到另一台已核准的裝置。</p>
 <div id="quiz-questions"></div>
-<p id="writing-jump" class="writing-jump" hidden><a href="#writing-title">✍️ 下一關：書寫背單字</a></p>
+<p id="writing-jump" class="writing-jump" hidden><a href="#writing-title">✍️ 下一關：拼字練習</a></p>
 </section>
 <section id="writing-practice" class="panel" aria-labelledby="writing-title" hidden>
-<h2 id="writing-title" tabindex="-1">✍️ 書寫背單字</h2>
-<p>看中文，用 Apple Pencil 或手指在空白格寫出英文。寫完再按「看正確拼法」自己對照。</p>
-<p class="quiet small">寫完按「同步筆跡」，家長可在手機或電腦登入<a href="../../devices/#english-review">家長管理 → 英文手寫審核</a>。重新書寫後請再同步。</p>
+<h2 id="writing-title" tabindex="-1">✍️ 拼字練習</h2>
+<p>看中文寫出英文。每題可選手寫或鍵盤輸入，切換時會保留兩份草稿。</p>
+<p class="quiet small">按「同步作答」會送出各題目前選用的答案。家長可在手機或電腦登入<a href="../../devices/#english-review">家長管理 → 英文手寫審核</a>。修改後請再同步。</p>
 <div id="writing-list" class="writing-list"></div>
-<button type="button" id="sync-writing" class="primary">同步筆跡</button>
+<button type="button" id="sync-writing" class="primary">同步作答</button>
 <p id="writing-sync-status" role="status"></p>
 </section>
 <section class="panel">

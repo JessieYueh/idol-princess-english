@@ -1,6 +1,6 @@
 import {words} from './words.js';
 import {taipeiDate, dailyIndex, offsetDate, groupFor, optionsFor,PER_DAY} from './schedule.js';
-import {setupWriting} from './writing.js?v=ink1';
+import {setupWriting} from './writing.js?v=choice1';
 import {setupQuizSound} from './quiz-sound.js?v=5';
 import {watchSync,recordResult} from '../../scripts/homework-cloud.js?v=runtime-config1';
 
@@ -90,10 +90,12 @@ function renderDay() {
   $('start-review').disabled=!review().length||!online;
   updateWriting(group,hasDays?offsetDate(first(),selected):null);
 }
+let practiceDate;
 function updateWriting(group=groupFor(words,selected),date=first()&&Number.isInteger(selected)?offsetDate(first(),selected):null) {
+ $('start-spelling').disabled=authPhase!=='allowed'||!date||group.length!==PER_DAY;
  const justFinished=roundDate===date&&round.length===PER_DAY&&completed.size===PER_DAY;
  const alreadyPracticed=group.length===PER_DAY&&group.every(row=>data[row.word]);
- if(authPhase==='allowed'&&date&&(justFinished||alreadyPracticed))writing.show(group,date);
+ if(authPhase==='allowed'&&date&&(practiceDate===date||justFinished||alreadyPracticed))writing.show(group,date);
  else writing.hide();
 }
 function roundButtons() {
@@ -145,10 +147,19 @@ $('jump-today').onclick=()=>{selected=dailyIndex(first(),today);stopRound();rend
 $('start-quiz').onclick=()=>start(groupFor(words,selected),'單字小測驗',offsetDate(first(),selected));
 $('start-review').onclick=()=>start(review().slice(0,5),'待複習單字小測驗');
 $('history-filter').onchange=renderHistory;
+$('start-spelling').onclick=()=>{
+ practiceDate=offsetDate(first(),selected);
+ updateWriting();
+ focusSpelling();
+};
 $('writing-jump').querySelector('a').addEventListener('click',event=>{
- event.preventDefault();const heading=$('writing-title');
- heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+ event.preventDefault();
+ focusSpelling();
 });
+function focusSpelling(){
+ const heading=$('writing-title');
+ heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+}
 async function onAccess(phase) {
  if(authPhase===phase)return;
  authPhase=phase;const version=++watchVersion;

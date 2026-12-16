@@ -11,3 +11,6 @@
 .writing-answer strong{letter-spacing:.05em}
 .writing-jump{margin:16px 0 0;font-weight:750}
 .writing-jump a{display:inline-flex;align-items:center;min-height:44px;border-radius:12px;background:#e8f5f0;padding:6px 12px}
+.spelling-modes{margin-bottom:12px}
+.spelling-modes button[aria-pressed="true"]{background:#29499d;border-color:#29499d;color:white;font-weight:700}
+.spelling-input{width:100%;font-size:1.45rem;padding:12px 14px;letter-spacing:.04em}
