@@ -156,7 +156,9 @@ for (const word of lesson.words) {
   dictionary.rel = 'noopener';
   actions.append(button('正常單字', () => play([text], 1)), button('慢速單字', () => play([text], 0.5)),
     button('播放例句', () => play([example])), button('單字音檔', () => play([text], 1)), link, dictionary);
-  card.append(top, chunks, el('p', stress), el('p', hint, 'hint'), el('p', example), el('p', translation, 'translation'), actions);
+  label.append(chunks);
+  card.append(top, el('p', stress, 'stress'), el('strong', '💡 拼字記憶祕訣', 'hint-title'),
+    el('p', hint, 'hint'), el('p', example, 'example'), el('p', translation, 'translation'), actions);
   $('cards').append(card);
 }
 lesson.sent.forEach((dialogue, group) => {
