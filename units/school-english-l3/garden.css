@@ -33,7 +33,7 @@ button:disabled { cursor: default; opacity: .64; }
 .word-card { border: 1px solid var(--line); border-radius: 15px; padding: 14px; min-width: 0; background: #fff; scroll-margin-top: 16px; }
 .word-top { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 12px; }
 .word-top h3 { margin: 0; font-size: clamp(21px, 3vw, 29px); overflow-wrap: anywhere; }
-.meaning-picture { display: inline-grid; place-items: center; width: 108px; height: 108px; object-fit: contain; font-size: 40px; border-radius: 12px; background: white; }
+.meaning-picture { display: inline-grid; place-items: center; width: 108px; height: 108px; object-fit: contain; font-size: 40px; border-radius: 17%; background: white; }
 .chunks { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
 .chunk { background: #e5efd1; color: #39603c; border-radius: 6px; padding: 1px 6px; font-weight: 700; }
 .chunk:nth-child(2) { background: #faefc8; color: #6d4d15; }

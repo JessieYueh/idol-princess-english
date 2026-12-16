@@ -36,7 +36,7 @@ function picture(word, hint = false) {
   const [text, meaning, icon] = word;
   const img = el('img', '', 'meaning-picture');
   img.alt = hint ? '意象圖片' : meaning;
-  img.src = './images/' + wordId(text) + '.svg';
+  img.src = './images/' + wordId(text) + '.webp';
   img.onerror = () => {
     const fallback = el('span', icon, 'meaning-picture');
     if (hint) fallback.setAttribute('aria-label', '替代意象圖');

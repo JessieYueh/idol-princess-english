@@ -23,7 +23,7 @@ async function pageFor(n, width, height, options = {}) {
       return route.fulfill({contentType: 'application/javascript', body: 'document.addEventListener("DOMContentLoaded", () => { delete document.documentElement.dataset.homeworkCheck; const loading = document.getElementById("homework-loading"); if (loading) loading.hidden = true; });'});
     }
 
-    if (options.brokenImage && url.pathname.endsWith('/images/sunny.svg')) return route.abort();
+    if (options.brokenImage && url.pathname.endsWith('/images/sunny.webp')) return route.abort();
     return route.continue();
   });
   if (options.fallbackAudio) await context.addInitScript(() => {
