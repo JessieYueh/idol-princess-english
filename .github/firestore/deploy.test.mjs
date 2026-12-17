@@ -56,3 +56,14 @@ test('unexpected read-back fails verification',async()=>{
     if (++state.checks===2) state.source.next='wrong';
   }}),/verification failed/);
 });
+test('read-only verification distinguishes active rules from a pending revision',async()=>{
+  const {state,options}=fixture();
+  options.publish=false;
+  assert.equal(await release(options),'Previous revision verified. Read-only check.');
+  state.source.old=options.desired;
+  assert.equal(await release(options),'Live rules verified');
+  state.source.old='unreviewed';
+  await assert.rejects(release(options),/Unexpected live/);
+  assert.deepEqual(state.writes,[]);
+  assert.equal(state.checks,0);
+});
