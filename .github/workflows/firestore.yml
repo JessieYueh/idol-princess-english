@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 12
     outputs:
       changed: ${{ steps.check.outputs.changed }}
+      verify: ${{ steps.check.outputs.verify }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -33,6 +34,9 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
+          if [[ -n "$BEFORE" ]] && ! git diff --quiet "$BEFORE" HEAD -- .github/firestore .github/workflows/firestore.yml; then
+            echo 'verify=true' >> "$GITHUB_OUTPUT"
+          fi
           if [[ -n "$BEFORE" ]] && ! git diff --quiet "$BEFORE" HEAD -- firestore.rules; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
@@ -44,7 +48,7 @@ jobs:
           bash .github/firestore/test.sh
   release:
     needs: test
-    if: github.ref == 'refs/heads/main' && (needs.test.outputs.changed == 'true' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (needs.test.outputs.changed == 'true' || needs.test.outputs.verify == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
