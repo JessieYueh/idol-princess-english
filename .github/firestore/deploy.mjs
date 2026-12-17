@@ -5,11 +5,13 @@ import {release} from './release.mjs';
 const env = process.env;
 const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim();
 
+let stage = "revision check";
 async function request(label, url, options = {}) {
+  stage = label;
   try {
     const response = await fetch(url, {...options, redirect:'error', signal:AbortSignal.timeout(20000)});
     if (response.ok) return await response.json();
-    console.error(label + ' HTTP ' + response.status);
+    stage += ' HTTP ' + response.status;
   } catch {
     // Never print raw request URLs, responses, error objects or credentials.
   }
@@ -56,11 +58,18 @@ async function main() {
   });
   const api = (path,method='GET',body) => {
     if (!path.startsWith('projects/'+project+'/')) throw Error('Unexpected project');
-    return request('Firebase Rules ' + method,'https://firebaserules.googleapis.com/v1/'+path,{
+    return request('Firebase Rules ' + (path.includes('/rulesets/') ? 'ruleset ' : 'release ') + method,'https://firebaserules.googleapis.com/v1/'+path,{
       method,headers:{Authorization:'Bearer '+grant.access_token,'Content-Type':'application/json'},
       body:JSON.stringify(body)
     });
   };
-  console.log(await release({api,project,previous,desired,publish:env.PUBLISH==='true',checkHead}));
+  const result = await release({api,project,previous,desired,publish:env.PUBLISH==='true',checkHead});
+  console.log('::notice::' + result);
 }
-main().catch(()=>{console.error('Deployment stopped. Check main revision, federation, and live rule history.');process.exitCode=1;});
+main().catch(error => {
+  if (error.message === 'Unexpected live rules revision. Reconcile before publishing.') {
+    stage = 'unrecognized live revision, reconcile before publishing';
+  }
+  console.error('::error::Deployment stopped at ' + stage);
+  process.exitCode = 1;
+});
