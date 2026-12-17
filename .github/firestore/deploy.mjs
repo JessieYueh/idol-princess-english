@@ -56,10 +56,19 @@ async function main() {
       subject_token:assertion.value,audience,scope:'https://www.googleapis.com/auth/cloud-platform'
     })
   });
+  if (!grant.access_token) throw Error('No federated token');
+  // Firebase Rules rejects direct workload credentials. Never export either token.
+  const account = 'homework-rules-ci@' + project + '.iam.gserviceaccount.com';
+  const publisher = await request('Short-lived publisher identity',
+    'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/' + account + ':generateAccessToken',{
+      method:'POST',headers:{Authorization:'Bearer '+grant.access_token,'Content-Type':'application/json'},
+      body:JSON.stringify({scope:['https://www.googleapis.com/auth/cloud-platform'],lifetime:'300s'})
+    });
+  if (!publisher.accessToken) throw Error('No publisher token');
   const api = (path,method='GET',body) => {
     if (!path.startsWith('projects/'+project+'/')) throw Error('Unexpected project');
     return request('Firebase Rules ' + (path.includes('/rulesets/') ? 'ruleset ' : 'release ') + method,'https://firebaserules.googleapis.com/v1/'+path,{
-      method,headers:{Authorization:'Bearer '+grant.access_token,'Content-Type':'application/json'},
+      method,headers:{Authorization:'Bearer '+publisher.accessToken,'Content-Type':'application/json'},
       body:JSON.stringify(body)
     });
   };

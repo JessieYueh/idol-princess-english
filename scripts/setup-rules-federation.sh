@@ -41,7 +41,28 @@ gcloud iam roles describe "$role" --project="$project" >/dev/null 2>&1 ||
   gcloud iam roles create "$role" --project="$project" --title='Homework rules publisher' --permissions="$permissions" --stage=GA
 gcloud iam roles describe "$role" --project="$project" --format=json |
   jq -e --arg p "$permissions" '(.includedPermissions|sort)==($p|split(",")|sort)' >/dev/null
+# Firebase Rules may reject direct federated tokens. Use a dedicated keyless identity.
+gcloud services enable iamcredentials.googleapis.com --project="$project"
+account="homework-rules-ci@$project.iam.gserviceaccount.com"
+member="principal://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/$pool/subject/$rid"
+if ! gcloud iam service-accounts describe "$account" --project="$project" >/dev/null 2>&1; then
+  gcloud iam service-accounts create homework-rules-ci --project="$project" --display-name='Homework rules CI'
+fi
+# Do not delegate an existing identity with unexpected project roles, keys or delegates.
+gcloud projects get-iam-policy "$project" --format=json |
+  jq -e --arg sa "serviceAccount:$account" --arg role "projects/$project/roles/$role" \
+  'all(.bindings[] | select(.members | index($sa)); .role==$role)' >/dev/null
+gcloud iam service-accounts keys list --iam-account="$account" --managed-by=user --project="$project" --format=json |
+  jq -e 'length==0' >/dev/null
+gcloud iam service-accounts get-iam-policy "$account" --project="$project" --format=json |
+  jq -e --arg m "$member" 'all(.bindings[]?; .role=="roles/iam.workloadIdentityUser" and .members==[$m])' >/dev/null
+gcloud iam service-accounts add-iam-policy-binding "$account" --project="$project" \
+  --member="$member" --role=roles/iam.workloadIdentityUser --condition=None --quiet >/dev/null
 gcloud projects add-iam-policy-binding "$project" --condition=None \
-  --member="principal://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/$pool/subject/$rid" \
-  --role="projects/$project/roles/$role" --quiet >/dev/null
-echo 'Federation configured. Run Firestore rules with Publish unchecked to verify.'
+  --member="serviceAccount:$account" --role="projects/$project/roles/$role" --quiet >/dev/null
+if gcloud projects get-iam-policy "$project" --format=json |
+  jq -e --arg m "$member" --arg r "projects/$project/roles/$role" 'any(.bindings[]; .role==$r and (.members|index($m)!=null))' >/dev/null; then
+  gcloud projects remove-iam-policy-binding "$project" --condition=None --member="$member" \
+    --role="projects/$project/roles/$role" --quiet >/dev/null
+fi
+echo 'Keyless publisher configured.'
