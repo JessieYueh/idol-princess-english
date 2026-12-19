@@ -1,15 +1,48 @@
 body.parent-dashboard{color:#493022;background:#fff4d7 radial-gradient(#ead6a6 1px,transparent 1px) 0 0/16px 16px}
 .parent-dashboard main{max-width:1050px}
 .parent-dashboard .hero,.parent-dashboard .panel{background:#fffdf1;border:2px solid #60352c;border-radius:24px;box-shadow:4px 5px 0 #60352c}
-.parent-dashboard .hero{background:#ffe6a2;padding:clamp(18px,4vw,36px);position:relative}
 .parent-dashboard .hero h1{color:#762e29}
 .parent-dashboard .caption{color:#793923;font-weight:700;letter-spacing:.13em}
 .parent-dashboard a{color:#842d29}
 .parent-dashboard .primary{background:#92362f;color:white;border-color:#6e3027}
 .parent-dashboard .quick-links{display:flex;gap:.65rem;flex-wrap:wrap}
 .parent-dashboard .quick-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 .8rem;border:1px solid #a66350;border-radius:12px;background:#fff9e7;font-weight:700}
-.parent-dashboard .hero-art{float:right;width:clamp(72px,24vw,190px);height:auto;margin:0 0 .7rem 1rem}
-.parent-dashboard .petal{width:34px;vertical-align:middle;margin-inline-end:.25em}
 .parent-dashboard iframe{display:block;width:100%;height:clamp(550px,78vh,820px);border:1px solid #aa7352;border-radius:16px;margin-top:1rem;background:#fff7df}
 .parent-dashboard iframe[hidden]{display:none}
 .parent-dashboard footer{padding:1.5rem 0;font-size:.85rem}
+.parent-dashboard .hero{
+  display:flow-root;
+  padding:clamp(18px,3vw,32px);
+  background:
+    radial-gradient(circle,#fff6 2px,transparent 2.5px) 0 0/20px 20px,
+    linear-gradient(115deg,#fff0bd,#ffda88 68%,#ffb39a);
+}
+.parent-dashboard .hero-art{
+  float:right;
+  background:radial-gradient(circle,#fff9dc 0 66%,transparent 67%);
+  width:clamp(94px,23vw,218px);
+  height:auto;
+  margin-left:12px;
+  filter:drop-shadow(0 5px 2px #87332230);
+}
+.parent-dashboard .caption{margin-top:14px}
+.parent-dashboard .quick-links{margin:14px 0}
+.parent-dashboard .panel h2::before,.parent-dashboard footer::before{
+  content:"";
+  display:inline-block;
+  vertical-align:middle;
+  width:40px;
+  height:40px;
+  margin-right:8px;
+  border-radius:50%;
+  background:#ffdf8b url(../images/stickers/maruko.webp) center 1px/178% auto no-repeat;
+  box-shadow:0 0 0 2px white,0 2px 5px #75362244;
+  transform:rotate(-9deg);
+}
+.parent-dashboard .panel:nth-of-type(even) h2::before{background-image:url(../images/stickers/doraemon.webp);background-size:147%;background-color:#c9eaff;transform:rotate(8deg)}
+.parent-dashboard .panel:nth-of-type(3n) h2::before{background-color:#bce6d9}
+@media(max-width:720px){
+  .parent-dashboard .quick-links{clear:both;padding-top:12px;margin-top:0;gap:8px}
+  .parent-dashboard .quick-links a{padding:0 8px;font-size:.9rem}
+  .parent-dashboard .caption{letter-spacing:0;font-size:.8rem}
+}

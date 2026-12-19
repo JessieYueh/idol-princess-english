@@ -10,12 +10,12 @@
 <style>
 #progress-list{display:grid;gap:.25rem;margin:.75rem 0} .progress-row{display:flex;align-items:center;min-height:44px;gap:.45rem;padding:0 .5rem;border-radius:10px;background:#eff7f4} .progress-row input{width:22px;height:22px;flex:none;accent-color:#0e675c}
 </style>
-<link rel="stylesheet" href="parent-dashboard.css?v=1">
+<link rel="stylesheet" href="parent-dashboard.css?v=3">
 <script defer src="parent-lessons.js?v=2"></script>
 </head>
 <body class="parent-dashboard">
 <main>
-<header class="hero"><p><a href="../">← 回到學習中心</a></p><img class="hero-art" src="school.svg" width="190" height="190" alt=""><p class="caption">櫻花小教室 · 家長工作桌</p><h1>家長管理</h1><div class="quick-links"><a href="#parent-lesson-panel">課程管理</a><a href="#handwriting-review-panel">國語手寫審核</a><a href="#english-review">英文手寫審核</a><a href="#worksheet-review-panel">作業錯題</a><a href="#admin-device-panel">裝置管理</a></div><p>只有家長需要 Google 登入。孩子的 iPad 或 iPhone 核准一次後，使用同一個瀏覽器就不用再輸入密碼。</p></header>
+<header class="hero"><img class="hero-art" src="maruko.webp" width="480" height="528" alt=""><p><a href="../">← 回到學習中心</a></p><p class="caption">櫻花小教室 · 家長工作桌</p><h1>家長管理</h1><div class="quick-links"><a href="#parent-lesson-panel">課程管理</a><a href="#handwriting-review-panel">國語手寫審核</a><a href="#english-review">英文手寫審核</a><a href="#worksheet-review-panel">作業錯題</a><a href="#admin-device-panel">裝置管理</a></div><p>只有家長需要 Google 登入。孩子的 iPad 或 iPhone 核准一次後，使用同一個瀏覽器就不用再輸入密碼。</p></header>
 <section class="panel">
 <p id="admin-status" role="status" aria-live="polite">正在確認家長登入…</p>
 <div class="controls"><button type="button" id="admin-in" class="primary" hidden>家長 Google 登入</button><button type="button" id="admin-out" hidden>登出家長管理</button></div>
@@ -35,7 +35,7 @@
 <div id="english-list"></div>
 </section>
 <section class="panel" id="parent-lesson-panel" hidden>
-<h2><img class="petal" src="notebook.svg" alt="">課程管理</h2>
+<h2>課程管理</h2>
 <p>選一次課次，即可核對該課手寫作答、編輯字詞，或標記已提供的作業錯題。儲存後，各台核准裝置重新開啟該課就會讀到新版。若原有字詞只存在某台裝置，請先在原本的瀏覽器開啟該課確認後儲存。使用公用電腦後，請按「登出家長管理」。</p>
 <div class="controls"><label for="parent-lesson">選擇課次</label><select id="parent-lesson"><option value="nani-g5a-l01">第一課｜幸福筆記本</option><option value="nani-g5a-l02">第二課｜做人做事做長久</option><option value="nani-g5a-l03">第三課｜孔雀錯了</option><option value="nani-g5a-l04">第四課｜特別的海</option><option value="nani-g5a-l05">第五課｜漫遊花東</option><option value="nani-g5a-l06">第六課｜護送螃蟹過馬路</option><option value="nani-g5a-l07">第七課｜高第的魔法建築</option><option value="nani-g5a-l08">第八課｜嘗嘗我的家鄉味</option><option value="nani-g5a-l09">第九課｜小小力量將世界照亮</option><option value="nani-g5a-l10">第十課｜男生說，女生說</option><option value="nani-g5a-l11">第十一課｜耶誕禮物</option></select><button type="button" id="parent-open-lesson" class="primary">開啟字詞設定</button></div>
 <iframe id="parent-lesson-frame" title="本課字詞設定與本機作答紀錄" hidden></iframe>
@@ -94,7 +94,7 @@
 </section>
 
 
-<footer><img class="petal" src="blossom.svg" alt="">插畫及圖示：<a href="https://github.com/hfg-gmuend/openmoji">OpenMoji</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，未修改）。</footer>
+<footer><a href="../">回到學習中心</a></footer>
 </main>
 </body>
 </html>

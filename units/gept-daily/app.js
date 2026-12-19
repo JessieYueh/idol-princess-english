@@ -31,7 +31,7 @@ function pronunciation(text) {
 function card(row) {
   const item=make('article',null,'word-card');
   const illustration=make('img',null,'word-picture');
-  illustration.src='./pictures/'+encodeURIComponent(row.word)+'.webp?v=storybook1';
+  illustration.src='./pictures/'+encodeURIComponent(row.word)+'.webp?v=clay1';
   illustration.alt=row.meaning+'的圖解';
   illustration.width=240;
   illustration.height=240;
