@@ -1,6 +1,7 @@
+import {pronunciationCard} from '../../scripts/word-kk.js?v=1';
 import weather from './lesson-data.js';
 import subjects from '../school-english-l4/lesson-data.js';
-import details from './word-details.js';
+import details from './word-details.js?v=kk1';
 import weatherAudio from './audio-fallback.js';
 import subjectsAudio from '../school-english-l4/audio-fallback.js';
 
@@ -136,16 +137,13 @@ function play(lines, rate = 0.7) {
 $('grammar').textContent = lesson.note;
 for (const word of lesson.words) {
   const [text, meaning] = word;
-  const [blocks, stress, hint, example, translation] = details[text];
+  const [hint, example, translation] = details[text];
   const card = el('article', '', 'word-card');
   card.id = 'word-' + wordId(text);
   const top = el('div', '', 'word-top');
   const label = el('div');
   label.append(el('h3', text), el('p', meaning));
   top.append(picture(word), label);
-  const chunks = el('div', '', 'chunks');
-  chunks.setAttribute('aria-label', '拼字分塊');
-  for (const block of blocks) chunks.append(el('span', block, block.trim() ? 'chunk' : 'word-space'));
   const actions = el('div', '', 'actions');
   const link = el('a', '開啟單字卡發音');
   link.className = 'print-audio';
@@ -156,8 +154,8 @@ for (const word of lesson.words) {
   dictionary.rel = 'noopener';
   actions.append(button('正常單字', () => play([text], 1)), button('慢速單字', () => play([text], 0.5)),
     button('播放例句', () => play([example])), button('單字音檔', () => play([text], 1)), link, dictionary);
-  label.append(chunks);
-  card.append(top, el('p', stress, 'stress'), el('strong', '💡 拼字記憶祕訣', 'hint-title'),
+  label.append(pronunciationCard(text));
+  card.append(top, el('strong', '💡 拼字記憶祕訣', 'hint-title'),
     el('p', hint, 'hint'), el('p', example, 'example'), el('p', translation, 'translation'), actions);
   $('cards').append(card);
 }

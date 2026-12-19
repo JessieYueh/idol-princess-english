@@ -1,3 +1,4 @@
+import {pronunciationCard} from '../../scripts/word-kk.js?v=1';
 import {words} from './words.js';
 import {taipeiDate, dailyIndex, offsetDate, groupFor, optionsFor,PER_DAY} from './schedule.js';
 import {setupWriting} from './writing.js?v=choice1';
@@ -36,7 +37,7 @@ function card(row) {
   illustration.height=240;
   illustration.onerror=()=>illustration.remove();
   item.append(illustration);
-  const word=make('h3',row.word);word.lang='en';item.append(word,make('p',row.meaning));
+  const word=make('h3',row.word);word.lang='en';item.append(word,make('p',row.meaning),pronunciationCard(row.word));
   const sentence=make('p',row.example);sentence.lang='en';
   item.append(sentence,make('p',row.translation,'quiet small'));
   const controls=make('div',null,'controls');

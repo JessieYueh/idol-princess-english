@@ -1,0 +1,14 @@
+.kk-guide { margin: .35em 0; }
+.kk-line { color: #234f79; font: 600 1.1rem/1.45 "Arial", "DejaVu Sans", sans-serif; overflow-wrap: anywhere; }
+.kk-guide .chunks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: .3em 0; }
+.kk-guide .chunk { font-size: 1.25em; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #e5efd1; color: #39603c; }
+.kk-guide .chunk:nth-child(2) { background: #faefc8; color: #6d4d15; }
+.kk-guide .chunk:nth-child(3), .kk-guide .chunk:nth-child(4) { background: #e2edf9; color: #234f79; }
+.kk-guide .chunk:nth-child(5) { background: #f3e5f9; color: #844998; }
+.kk-guide .word-space { width: 6px; }
+.kk-stress { font-size: .9em; color: #455666; }
+@media print {
+  .kk-guide, .kk-guide .chunks { margin: 0; }
+  .kk-guide .chunk { font-size: 11pt; }
+  .kk-line { font-size: 11pt; }
+}
