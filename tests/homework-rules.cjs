@@ -101,3 +101,58 @@ test('Handwriting submission and assessment are confined to approved roles',asyn
   await assertFails(updateDoc(attempt(child),{grade:'wrong',reviewedAt:serverTimestamp()}));
  }finally{await env.cleanup();}
 });
+
+test('registered lesson 12 enables protected lesson settings, worksheet and handwriting; lesson 13 stays denied',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-homework-qa',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
+ try{
+  const parentUid='qaLesson12Parent', uid='qaLesson12Device00000000001', siblingUid='qaLesson12Device00000000002', strangerUid='qaLesson12Device00000000003';
+  const role=(name,provider)=>env.authenticatedContext(name,{firebase:{sign_in_provider:provider}}).firestore();
+  const parent=role(parentUid,'google.com'), child=role(uid,'anonymous'), sibling=role(siblingUid,'anonymous'), stranger=role(strangerUid,'anonymous'), guest=env.unauthenticatedContext().firestore();
+  await env.withSecurityRulesDisabled(async ctx=>{
+   const f=ctx.firestore();
+   await setDoc(doc(f,'homeworkAdmins',parentUid),{enabled:true});
+   for(const device of [uid,siblingUid])await setDoc(doc(f,'homeworkDevices',device),{enabled:true,name:'Fixture'});
+  });
+  const lesson='nani-g5a-l12', invalid='nani-g5a-l13';
+  const settings=(db,id=lesson)=>doc(db,'lessonSettings',id);
+  const marks=(db,id=lesson)=>doc(db,'worksheetReview',id);
+  const settingsRow=(revision=1)=>({title:'第十二課',text:'澗|間|注釋|ㄐㄧㄢˋ',revision,updatedAt:serverTimestamp()});
+  const marksRow=()=>({questions:'1,2',updatedAt:serverTimestamp()});
+  await assertSucceeds(setDoc(settings(parent),settingsRow()));
+  await assertSucceeds(getDoc(settings(child)));
+  await assertSucceeds(getDoc(settings(sibling)));
+  await assertFails(getDoc(settings(guest)));
+  await assertFails(getDoc(settings(stranger)));
+  await assertFails(setDoc(settings(child),settingsRow(2)));
+  await assertFails(setDoc(settings(parent),settingsRow(3)));
+  await assertSucceeds(setDoc(settings(parent),settingsRow(2)));
+  await assertFails(setDoc(settings(parent,invalid),settingsRow()));
+  await assertFails(getDoc(settings(child,invalid)));
+  await assertFails(setDoc(settings(parent),{...settingsRow(3),text:'x'.repeat(24001)}));
+  await assertSucceeds(setDoc(marks(parent),marksRow()));
+  await assertSucceeds(getDoc(marks(child)));
+  await assertFails(getDoc(marks(stranger)));
+  await assertFails(getDoc(marks(guest)));
+  await assertFails(setDoc(marks(child),marksRow()));
+  await assertFails(setDoc(marks(parent,invalid),marksRow()));
+  const attempt=(db,number=1,id=lesson,owner=uid)=>doc(db,'handwritingSubmissions',owner+'_'+id+'_'+number);
+  const row=(id=lesson)=>({deviceId:uid,lesson:id,questionId:'qa-l12',question:'山間的流水',expected:'澗',image:'data:image/jpeg;base64,/9j/2Q==',grade:'pending',createdAt:serverTimestamp()});
+  await assertSucceeds(setDoc(attempt(child),row()));
+  await assertSucceeds(getDoc(attempt(parent)));
+  await assertFails(getDoc(attempt(sibling)));
+  await assertFails(getDoc(attempt(guest)));
+  await assertFails(setDoc(attempt(stranger,2),row()));
+  await assertFails(setDoc(attempt(child,2,invalid),row(invalid)));
+  await assertFails(setDoc(attempt(child,3),{...row(),grade:'correct'}));
+  await assertFails(setDoc(attempt(child,4),{...row(),image:'x'.repeat(230001)}));
+  await assertFails(updateDoc(attempt(child),{grade:'correct',reviewedAt:serverTimestamp()}));
+  await assertFails(updateDoc(attempt(parent),{deviceId:siblingUid,grade:'correct',reviewedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(attempt(parent),{grade:'wrong',reviewedAt:serverTimestamp()}));
+  assert.equal((await assertSucceeds(getDoc(attempt(child)))).data().grade,'wrong');
+  await assertSucceeds(updateDoc(doc(parent,'homeworkDevices',uid),{enabled:false,name:'Fixture',updatedAt:serverTimestamp()}));
+  await assertFails(getDoc(settings(child)));
+  await assertFails(getDoc(marks(child)));
+  await assertFails(getDoc(attempt(child)));
+  await assertFails(setDoc(attempt(child,5),row()));
+ }finally{await env.cleanup();}
+});
