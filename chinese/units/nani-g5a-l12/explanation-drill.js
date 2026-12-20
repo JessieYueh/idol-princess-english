@@ -1,7 +1,7 @@
 'use strict';
 // 第十二課語詞解釋手寫練習；錯題只儲存在本裝置的瀏覽器。
 (()=>{
- const items=[{"word":"澗","zhuyin":"ㄐㄧㄢˋ","meaning":"山間的流水。（時鳴春澗中）"},{"word":"空","zhuyin":"ㄎㄨㄥ","meaning":"空寂、寂靜，沒有喧鬧聲。（夜靜春山空）"},{"word":"朝","zhuyin":"ㄓㄠ","meaning":"早晨。（朝辭白帝彩雲間）"}];
+ const items=[{"word":"澗","zhuyin":"ㄐㄧㄢˋ","meaning":"兩三山間的流水。"},{"word":"空","zhuyin":"ㄎㄨㄥ","meaning":"安靜無聲。"},{"word":"朝","zhuyin":"ㄓㄠ","meaning":"早晨。（朝辭白帝彩雲間）"}];
  const terms=items.map(w=>w.word);
  const section=document.getElementById('explanationDrill');
  if(!section||items.length!==terms.length)return;
