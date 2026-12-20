@@ -41,7 +41,7 @@ service cloud.firestore {
     // Private single-family worksheet review; document IDs contain only a public lesson slug.
     // `questions` is a bounded, comma-separated set of generic worksheet question numbers.
     function validWorksheetLesson(lessonId) {
-      return lessonId.matches('nani-g5a-l(0[1-9]|1[0-1])');
+      return lessonId.matches('nani-g5a-l(0[1-9]|1[0-2])');
     }
     function validWorksheetReview(row) {
       return row.keys().hasAll(['questions','updatedAt']) &&
@@ -76,13 +76,13 @@ service cloud.firestore {
     // Handwriting images are private. Approved child devices may only create
     // their own immutable submissions and read their own reviewed work; only a listed Google parent may grade them.
     function validSubmissionId(id) {
-      return id.matches('[A-Za-z0-9_-]{20,80}_nani-g5a-l(0[1-9]|1[0-1])_[1-9][0-9]{0,8}');
+      return id.matches('[A-Za-z0-9_-]{20,80}_nani-g5a-l(0[1-9]|1[0-2])_[1-9][0-9]{0,8}');
     }
     match /handwritingSubmissions/{id} {
       // Child queries must filter deviceId == request.auth.uid.
       allow get, list: if parent() || (approvedDevice() && resource.data.deviceId == request.auth.uid);
       allow create: if approvedDevice() && validSubmissionId(id) &&
-        id.matches(request.auth.uid + '_nani-g5a-l(0[1-9]|1[0-1])_[1-9][0-9]{0,8}') &&
+        id.matches(request.auth.uid + '_nani-g5a-l(0[1-9]|1[0-2])_[1-9][0-9]{0,8}') &&
         request.resource.data.keys().hasOnly(['deviceId','lesson','questionId','question','expected','image','grade','createdAt']) &&
         request.resource.data.keys().hasAll(['deviceId','lesson','questionId','question','expected','image','grade','createdAt']) &&
         request.resource.data.deviceId == request.auth.uid &&
