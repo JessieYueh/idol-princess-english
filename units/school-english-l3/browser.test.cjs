@@ -96,8 +96,8 @@ for (const n of [3, 4]) {
       assert.equal(calls.length, 3);
       assert.equal(calls[0].text, n===3?'sunny':'art');
       assert.equal(calls[1].text, calls[0].text);
-      assert.equal(calls[1].rate, 0.5);
-      assert.equal(calls[2].rate, 0.7);
+      assert.equal(calls[1].rate, calls[0].rate * 0.6);
+      assert.equal(calls[2].rate, calls[0].rate * 0.6);
       assert.equal(calls[0].rate, 0.88);
       assert.equal(calls[0].lang, 'en-US');
       assert.ok(calls[2].text.split(' ').length > 3);
@@ -105,6 +105,7 @@ for (const n of [3, 4]) {
       assert.equal(await dialog.locator('.translation').count(), 2);
       await dialog.getByRole('button',{name:'播放完整對話'}).click();
       await page.waitForFunction(() => window.calls.length === 5);
+      assert.equal(await page.evaluate(() => window.calls[4].rate), calls[0].rate * 0.6);
       const gap = await page.evaluate(() => window.calls[4].start - window.calls[3].start);
       const originalUrl = page.url();
       await card.getByRole('button',{name:'單字音檔'}).click();
@@ -235,7 +236,7 @@ test('Chromium decodes word and example fallback audio without device speech', a
     const elapsed = await sunny.evaluate(async card => {
       const audio = document.getElementById("audio");
       const durations = [];
-      for (const name of ["正常單字", "慢速單字"]) {
+      for (const name of ["正常單字", "慢速單字 0.6×", "更慢 0.5×"]) {
         const ended = new Promise(resolve => audio.addEventListener("ended", resolve, {once:true}));
         const playing = new Promise(resolve => audio.addEventListener("playing", resolve, {once:true}));
         Array.from(card.querySelectorAll("button")).find(b => b.textContent === name).click();
@@ -245,13 +246,13 @@ test('Chromium decodes word and example fallback audio without device speech', a
       return durations;
     });
     console.log("normal and slow ms", elapsed);
-    assert.ok(elapsed[1] > elapsed[0] * 1.6);
+    assert.ok(elapsed[1] > elapsed[0] * 1.45 && elapsed[2] > elapsed[1]);
 
     assert.equal(await page.locator('#audio').evaluate(audio => audio.playbackRate), 0.5);
     await sunny.getByRole('button',{name:'播放例句'}).click();
     await page.waitForFunction(() => {
       const audio = document.getElementById('audio');
-      return audio.playbackRate === 0.7 && audio.currentSrc.includes('phrase-') && audio.currentTime > 0.05;
+      return audio.playbackRate === 0.6 && audio.currentSrc.includes('phrase-') && audio.currentTime > 0.05;
     });
   } finally { await context.close(); }
 });

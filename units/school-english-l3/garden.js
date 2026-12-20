@@ -72,7 +72,8 @@ function stopAudio() {
   audio.pause();
   $('audio-status').textContent = '';
 }
-function play(lines, rate = 0.7) {
+const slowRate = 0.6;
+function play(lines, rate = slowRate) {
   stopAudio();
   const token = playback;
   $('audio-status').textContent = '播放英文發音…';
@@ -115,7 +116,7 @@ function play(lines, rate = 0.7) {
     const utterance = new SpeechSynthesisUtterance(text.replace(/\bPE\b/g, 'P. E.').replaceAll('’', "'"));
     const voices = synth.getVoices().filter(voice => voice.lang.toLowerCase().replace('_', '-') === 'en-us');
     utterance.lang = 'en-US';
-    utterance.rate = rate === 1 ? 0.88 : rate;
+    utterance.rate = 0.88 * rate;
     utterance.voice = voices.find(voice => /premium|enhanced|natural/i.test(voice.name)) ||
       voices.find(voice => /Samantha|Ava|Allison|Google US English/i.test(voice.name)) || voices[0] || null;
     utterance.onend = () => {
@@ -152,7 +153,8 @@ for (const word of [...lesson.words, ...(lesson.extraCards || [])]) {
   dictionary.href = 'https://dictionary.cambridge.org/zht/詞典/英語-漢語-繁體/' + encodeURIComponent(text);
   dictionary.target = '_blank';
   dictionary.rel = 'noopener';
-  actions.append(button('正常單字', () => play([text], 1)), button('慢速單字', () => play([text], 0.5)),
+  actions.append(button('正常單字', () => play([text], 1)), button('慢速單字 0.6×', () => play([text])),
+    button('更慢 0.5×', () => play([text], 0.5)),
     button('播放例句', () => play([example])), button('單字音檔', () => play([text], 1)), link, dictionary);
   label.append(pronunciationCard(text));
   card.append(top, el('strong', '💡 拼字記憶祕訣', 'hint-title'),
