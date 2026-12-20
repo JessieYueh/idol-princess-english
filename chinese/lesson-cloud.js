@@ -1,6 +1,6 @@
 'use strict';
 (async()=>{
- const id=location.pathname.match(/\/(nani-g5a-l(?:0[1-9]|1[01]))\/(?:index\.html)?$/)?.[1];
+ const id=location.pathname.match(/\/(nani-g5a-l(?:0[1-9]|1[012]))\/(?:index\.html)?$/)?.[1];
  const parentMode=document.documentElement.hasAttribute('data-parent-editor');
  const state=window.lessonCloud={row:null,ready:false,parentMode};
  const status=document.getElementById('lessonCloudStatus');
