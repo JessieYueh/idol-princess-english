@@ -15,7 +15,7 @@
  });
  open.onclick=()=>{
   const id=select.value;
-  if(!/^nani-g5a-l(?:0[1-9]|1[01])$/.test(id)||panel.hidden)return;
+  if(!/^nani-g5a-l(?:0[1-9]|1[012])$/.test(id)||panel.hidden)return;
   frame.src='../chinese/units/'+id+'/?view=parent-editor';
   frame.hidden=false;
  };
