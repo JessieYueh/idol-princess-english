@@ -8,7 +8,7 @@
  if(Array.from(select.options).some(option=>option.value===lesson))select.value=lesson;
  let current=select.value;
  select.addEventListener('change',()=>{
-  if(!frame.hidden&&!confirm('切換課次會關閉字詞編輯，未儲存的修改會捨棄。要切換嗎？')){select.value=current;return;}
+  if(!frame.hidden&&!confirm('切換課次會關閉字詞與錯題設定，未儲存的修改會捨棄。要切換嗎？')){select.value=current;return;}
   current=select.value;
   frame.removeAttribute('src');frame.hidden=true;
   window.dispatchEvent(new Event('parent-course-change'));

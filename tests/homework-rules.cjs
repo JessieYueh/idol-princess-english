@@ -156,3 +156,36 @@ test('registered lesson 12 enables protected lesson settings, worksheet and hand
   await assertFails(setDoc(attempt(child,5),row()));
  }finally{await env.cleanup();}
 });
+
+test('parent-assigned mistakes sync to approved devices for every registered lesson only',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-homework-qa',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
+ try{
+  const parentUid='assignment-fixture-parent',deviceUid='assignment-fixture-device';
+  const role=(uid,provider)=>env.authenticatedContext(uid,{firebase:{sign_in_provider:provider}}).firestore();
+  const parent=role(parentUid,'google.com'),child=role(deviceUid,'anonymous');
+  const unapproved=role('unapproved-fixture','anonymous'),outsider=role('outsider-fixture','google.com');
+  const guest=env.unauthenticatedContext().firestore();
+  const ref=(db,n=1)=>doc(db,'lessonMistakeAssignments','nani-g5a-l'+String(n).padStart(2,'0'));
+  const item='c008a2d:1797710000000', items=item+',v008a2d008a08:1797710000001';
+  const row=(items)=>({items,updatedAt:serverTimestamp()});
+  await env.withSecurityRulesDisabled(async ctx=>{
+   await setDoc(doc(ctx.firestore(),'homeworkAdmins',parentUid),{enabled:true});
+   await setDoc(doc(ctx.firestore(),'homeworkDevices',deviceUid),{enabled:true});
+  });
+  await assertFails(setDoc(ref(child),row(items)));
+  for(let n=1;n<=12;n++){
+   await assertSucceeds(setDoc(ref(parent,n),row(items)));
+   assert.equal((await assertSucceeds(getDoc(ref(child,n)))).data().items,items);
+  }
+  for(const db of [guest,unapproved,outsider])await assertFails(getDoc(ref(db)));
+  await assertFails(getDocs(collection(child,'lessonMistakeAssignments')));
+  await assertFails(getDoc(ref(parent,13)));
+  await assertFails(setDoc(ref(parent,13),row(items)));
+  await assertFails(setDoc(ref(child),row('')));
+  await assertFails(setDoc(ref(parent),row(item+',oops')));
+  await assertFails(setDoc(ref(parent),row(Array(101).fill(item).join(','))));
+  await assertFails(setDoc(ref(parent),{...row(item),deviceId:deviceUid}));
+  await assertSucceeds(setDoc(ref(parent),row('')));
+  assert.equal((await getDoc(ref(child))).data().items,'');
+ }finally{await env.cleanup()}
+});
