@@ -1,5 +1,5 @@
 import {context} from './homework-cloud.js?v=runtime-config1';
-const lessonPattern=/^nani-g5a-l(0[1-9]|1[0-1])$/;
+const lessonPattern=/^nani-g5a-l(0[1-9]|1[0-2])$/;
 async function imageText(blob){
  const url=URL.createObjectURL(blob);
  try{
@@ -42,7 +42,7 @@ export async function watchOwnSubmissions(lesson,onRows,onError){
  },onError);
 }
 export async function listSubmissions(lesson){
- if(lesson!==undefined&&!/^nani-g5a-l(?:0[1-9]|1[01])$/.test(lesson))throw Error('課次不正確。');
+ if(lesson!==undefined&&!/^nani-g5a-l(?:0[1-9]|1[012])$/.test(lesson))throw Error('課次不正確。');
  const {auth,db,d}=await context('parent');
  if(!auth.currentUser)throw Error('請先以家長帳號登入。');
  const items=d.collection(db,'handwritingSubmissions');
@@ -50,7 +50,7 @@ export async function listSubmissions(lesson){
  return s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
 }
 export async function gradeSubmission(id,grade){
- if(!/^[A-Za-z0-9_-]{20,80}_nani-g5a-l(0[1-9]|1[0-1])_[1-9][0-9]{0,8}$/.test(id)||!['correct','wrong'].includes(grade))throw Error('審核資料格式錯誤。');
+ if(!/^[A-Za-z0-9_-]{20,80}_nani-g5a-l(0[1-9]|1[0-2])_[1-9][0-9]{0,8}$/.test(id)||!['correct','wrong'].includes(grade))throw Error('審核資料格式錯誤。');
  const {db,d}=await context('parent');
  await d.updateDoc(d.doc(db,'handwritingSubmissions',id),{grade,reviewedAt:d.serverTimestamp()});
 }
