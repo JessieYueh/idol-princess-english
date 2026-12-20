@@ -6,7 +6,7 @@ import details from '../units/school-english-l3/word-details.js';
 
 test('all daily and school cards pair spelling and KK syllables including word breaks',()=>{
   const cards = [...words.map(row=>row.word), ...Object.keys(details)];
-  assert.equal(cards.length,216);
+  assert.equal(cards.length,218);
   for(const word of cards){
     const {blocks,kk,spelling} = pronunciation(word);
     assert.equal(blocks.join(''),word);

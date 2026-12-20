@@ -1,9 +1,9 @@
-import {pronunciationCard} from '../../scripts/word-kk.js?v=1';
+import {pronunciationCard} from '../../scripts/word-kk.js?v=extra1';
 import weather from './lesson-data.js';
-import subjects from '../school-english-l4/lesson-data.js';
-import details from './word-details.js?v=kk1';
+import subjects from '../school-english-l4/lesson-data.js?v=extra1';
+import details from './word-details.js?v=extra1';
 import weatherAudio from './audio-fallback.js';
-import subjectsAudio from '../school-english-l4/audio-fallback.js';
+import subjectsAudio from '../school-english-l4/audio-fallback.js?v=extra1';
 
 const $ = id => document.getElementById(id);
 const lesson = document.body.dataset.lesson === '3' ? weather : subjects;
@@ -135,7 +135,7 @@ function play(lines, rate = 0.7) {
 }
 
 $('grammar').textContent = lesson.note;
-for (const word of lesson.words) {
+for (const word of [...lesson.words, ...(lesson.extraCards || [])]) {
   const [text, meaning] = word;
   const [hint, example, translation] = details[text];
   const card = el('article', '', 'word-card');

@@ -1,6 +1,7 @@
 export default {
   "n": 4,
   "title": "What Subject Do You Like?",
+  "extraCards": [["phone", "電話；手機", "📱"], ["teeth", "牙齒（複數）", "🦷"]],
   "words": [
     [
       "art",

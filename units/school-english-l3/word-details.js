@@ -1,4 +1,6 @@
 export default {
+  phone: ['開頭的 ph 發 [f]，結尾的 e 不發音。', 'My phone is on the desk.', '我的手機在書桌上。'],
+  teeth: ['一顆牙是 tooth，多顆牙把 oo 改成 ee，拼成 teeth。字尾 th 發 [θ]。', 'I brush my teeth every morning.', '我每天早上都刷牙。'],
   sunny: ['sun 加 -y 前再寫一個 n，拼成 sunny。', 'It is sunny. Let’s play outside.', '天氣晴朗，我們到外面玩吧。'],
   rainy: ['rain 加 -y；ai 是一組字母，發 [e]。', 'It is rainy. Take an umbrella.', '下雨了，帶把雨傘吧。'],
   windy: ['wind 加 -y；這裡的 i 發 /ɪ/，拼字保留 d。', 'It is windy. Hold on to your hat.', '風很大，抓緊你的帽子。'],

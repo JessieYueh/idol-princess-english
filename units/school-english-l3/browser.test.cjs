@@ -73,11 +73,18 @@ for (const n of [3, 4]) {
   test('L'+n+' vocabulary, responsive layout, image paths, audio sequence and PDF', async () => {
     const {page,context,errors} = await pageFor(n, 390, 844, {speech:true});
     try {
-      assert.equal(await page.locator('#cards .word-card').count(), 8);
-      assert.equal(await page.locator('#cards .hint').count(), 8);
-      assert.equal(await page.locator('#cards .translation').count(), 8);
+      assert.equal(await page.locator('#cards .word-card').count(), n === 4 ? 10 : 8);
+      assert.equal(await page.locator('#cards .hint').count(), n === 4 ? 10 : 8);
+      assert.equal(await page.locator('#cards .translation').count(), n === 4 ? 10 : 8);
       await page.waitForFunction(() => Array.from(document.querySelectorAll('#cards img')).every(img => img.complete && img.naturalWidth));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      if (n === 4) {
+        for (const [word, kk] of [['phone','fon'],['teeth','tiθ']]) {
+          const extra = page.locator('#word-' + word);
+          assert.equal(await extra.locator('.kk-line').textContent(), 'KK [' + kk + ']');
+          assert.deepEqual(await extra.locator('.chunk').allTextContents(), [word]);
+        }
+      }
       const card = page.locator('#cards .word-card').first();
       await card.getByRole('button',{name:'正常單字'}).click();
       await page.waitForFunction(() => window.calls.length === 1);

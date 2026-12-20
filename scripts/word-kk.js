@@ -192,6 +192,7 @@ sweep swip
 trash træʃ
 emp·ty ˈɛmp·tɪ
 phone fon
+teeth tiθ
 call kɔl
 mes·sage ˈmɛs·ɪdʒ
 bus·y ˈbɪz·ɪ

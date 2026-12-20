@@ -1,4 +1,8 @@
 export default {
+  "phone": "phone.mp3",
+  "teeth": "teeth.mp3",
+  "My phone is on the desk.": "phone-example.mp3",
+  "I brush my teeth every morning.": "teeth-example.mp3",
   "I like art. I draw flowers in class.": "phrase-01.mp3",
   "I read a story in Chinese class.": "phrase-02.mp3",
   "We sing together in music class.": "phrase-03.mp3",
