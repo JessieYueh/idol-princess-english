@@ -1,4 +1,4 @@
-import {readWorksheetMarks,saveWorksheetMarks} from '../scripts/worksheet-review.js?v=1';
+import {readWorksheetMarks,saveWorksheetMarks} from '../scripts/worksheet-review.js?v=lesson12-cloud1';
 export function setupWorksheetReview(){
  const get=id=>document.getElementById(id);
  const panel=get('worksheet-review-panel'), form=get('worksheet-review-form'), lesson=get('worksheet-lesson');
