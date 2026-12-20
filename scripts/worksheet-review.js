@@ -1,6 +1,6 @@
 import {context} from './homework-cloud.js?v=runtime-config1';
 
-export const worksheetLessonId=/^nani-g5a-l(0[1-9]|1[0-1])$/;
+export const worksheetLessonId=/^nani-g5a-l(0[1-9]|1[0-2])$/;
 const validNumbers=/^[1-9][0-9]{0,2}(,[1-9][0-9]{0,2}){0,99}$/;
 export function encodeWorksheetQuestions(values){
  if(!Array.isArray(values)||values.length>100||!values.every(x=>Number.isInteger(x)&&x>=1&&x<=999))throw Error('請輸入最多 100 個 1 至 999 的題號。');
