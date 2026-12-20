@@ -1,4 +1,4 @@
-import {listSubmissions,gradeSubmission} from '../scripts/handwriting-cloud.js?v=course1';
+import {listSubmissions,gradeSubmission} from '../scripts/handwriting-cloud.js?v=lesson12-cloud1';
 const section=document.getElementById('handwriting-review-panel');
 const list=document.getElementById('handwriting-review-list');
 const status=document.getElementById('handwriting-review-status');
