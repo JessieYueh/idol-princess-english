@@ -4,7 +4,7 @@
  const key='chinese-mistakes-v1:'+location.pathname.replace(/index\.html$/,'').replace(/\/$/,''), byId=id=>document.getElementById(id);
  let records={};try{const value=JSON.parse(localStorage.getItem(key));if(value&&typeof value==='object'&&!Array.isArray(value))records=value}catch(e){}
  const homework=window.lessonHomework||[];
- const cloudURL=new URL('../../scripts/handwriting-cloud.js?v=family-review1',document.currentScript.src);
+ const cloudURL=new URL('../../scripts/handwriting-cloud.js?v=review-queue1',document.currentScript.src);
  const cloudLesson=location.pathname.replace(/index\.html$/,'').split('/').filter(Boolean).at(-1);
  function questions(){return [...data.words,...homework]}
  const ident=w=>JSON.stringify([w.kind||'vocab',w.number||w.word]);
@@ -195,6 +195,27 @@
   }
  }
 
+ const params=new URLSearchParams(location.search);
+ const queued=params.get('quiz')==='review';
+ const nextLessons=[...new Set((params.get('queue')||'').split(',').filter(id=>/^nani-g5a-l(?:0[1-9]|1[0-2])$/.test(id)&&id!==cloudLesson))];
+ let autoReview=queued,lastReviewSync='',syncTimer;
+ let flags={};
+ const countTime=()=>new Date().toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ function reviewIndices(){const unique=new Set(),bank=questions();return bank.flatMap((w,i)=>{const id=ident(w);if(!inWrongBook(w)||unique.has(id))return [];unique.add(id);return [i]}).sort((a,b)=>reviewedWrongCount(ident(bank[b]))-reviewedWrongCount(ident(bank[a]))||a-b);}
+ function recordSync(key,state){
+  flags[key]=state;
+  const states=Object.values(flags);
+  if(states.length&&states.every(x=>x==='ready')){
+   clearTimeout(syncTimer);lastReviewSync=countTime();
+   if(autoReview&&!archive.hidden){autoReview=false;const items=reviewIndices();if(items.length){begin('mistakes',items);return;}}
+  }
+  renderRecords();
+ }
+ function nextReviewLink(){
+  if(!queued)return null;
+  const link=document.createElement('a');link.href=nextLessons.length?'../'+nextLessons[0]+'/?quiz=review&queue='+encodeURIComponent(nextLessons.slice(1).join(',')):'../../#all-review';
+  link.textContent=nextLessons.length?'下一課待重練 →':'回到全部待重練';return link;
+ }
  const archive=document.createElement('section');archive.hidden=true;byId('practice').before(archive);
  let recordsRevision=0,stopCloudMistakes=[],reviewSyncNote='',localAttempts=[],cloudAttempts=[],sharedAttempts=[],summaryModule;
  const summaryURL=new URL('../../scripts/handwriting-summary.mjs?v=family-review1',document.currentScript.src);
@@ -218,22 +239,25 @@
   updateCounts();renderRecords();
  }
  function stopMistakeReview(){
-  recordsRevision++;for(const stop of stopCloudMistakes)stop();stopCloudMistakes=[];
+  clearTimeout(syncTimer);recordsRevision++;for(const stop of stopCloudMistakes)stop();stopCloudMistakes=[];
  }
  function closeRecords(){archive.hidden=true;}
  function refreshHandwritingMistakes(){
   if(editingLesson)return;
   stopMistakeReview();
   const revision=recordsRevision,current=()=>revision===recordsRevision;
+  flags={shared:'loading',own:'loading',assigned:'loading',local:'loading',worksheet:homework.length?(worksheetFresh?'ready':'loading'):'ready'};
+  syncTimer=setTimeout(()=>{if(!current())return;for(const key of Object.keys(flags))if(flags[key]==='loading')flags[key]='failed';renderRecords();},11000);
   const cloudImport=import(cloudURL.href);
   Promise.all([accessAttempts('readonly',store=>store.getAll()).catch(()=>[]),import(summaryURL.href),cloudImport]).then(async ([attempts,module,cloud])=>{
    const mapped=await Promise.all(attempts.map(async row=>row.cloudId?{...row,reviewKey:await cloud.reviewKey(row.cloudId)}:row));
    if(!current())return;
-   localAttempts=mapped;summaryModule=module;updateReviewStats();
-  }).catch(()=>{});
+   localAttempts=mapped;summaryModule=module;updateReviewStats();recordSync('local','ready');
+  }).catch(()=>{if(current())recordSync('local','failed');});
   if(window.homeworkAccessState!=='allowed'){
    cloudAttempts=[];sharedAttempts=[];assignedMarks.clear();assignmentSyncNote='';
    reviewSyncNote='等候裝置連線及核准，以同步跨裝置錯題。';
+   for(const key of ['shared','own','assigned','worksheet'])flags[key]='failed';
    updateReviewStats();return;
   }
   reviewSyncNote='正在同步跨裝置錯題…';
@@ -241,14 +265,14 @@
   import(assignmentURL.href).then(async module=>{
    const marks=await module.readAssignments(cloudLesson,'child');
    if(!current())return;
-   assignmentModule=module;assignedMarks=module.parseAssignments(marks);assignmentSyncNote='';renderRecords();
+   assignmentModule=module;assignedMarks=module.parseAssignments(marks);assignmentSyncNote='';recordSync('assigned','ready');
   }).catch(()=>{
    if(!current())return;
-   assignedMarks.clear();assignmentSyncNote='無法同步家長指定錯題，請連線後重試。';renderRecords();
+   assignedMarks.clear();assignmentSyncNote='無法同步家長指定錯題，請連線後重試。';recordSync('assigned','failed');
   });
   const failed=()=>{
    if(!current())return;
-   reviewSyncNote='無法同步跨裝置錯題。請連線後按「重新同步錯題」。';renderRecords();
+   reviewSyncNote='無法同步跨裝置錯題。請連線後按「重新同步錯題」。';recordSync('shared','failed');
   };
   Promise.all([cloudImport,import(summaryURL.href)]).then(([cloud,module])=>{
    if(!current())return;
@@ -256,21 +280,22 @@
     if(current())stopCloudMistakes.push(stop);else stop();
    }).catch(onError);
    let ownVersion=0;
+   const ownFailed=()=>{if(current())recordSync('own','failed');};
    subscribe(cloud.watchOwnSubmissions(cloudLesson,async attempts=>{
     const ticket=++ownVersion;
     if(!current()||!attempts)return;
     try{
      const mapped=await Promise.all(attempts.map(async row=>({...row,reviewKey:await cloud.reviewKey(row.id)})));
      if(!current()||ticket!==ownVersion)return;
-     summaryModule=module;cloudAttempts=mapped;updateReviewStats();
-    }catch{/* Shared results remain available if an older local record cannot be matched. */}
-   },()=>{}),()=>{});
+     summaryModule=module;cloudAttempts=mapped;updateReviewStats();recordSync('own','ready');
+    }catch{ownFailed();}
+   },ownFailed),ownFailed);
    subscribe(cloud.watchSharedReviews(cloudLesson,attempts=>{
     if(!current())return;
     if(!attempts){reviewSyncNote='等待連線，尚未確認最新跨裝置錯題。';renderRecords();return;}
     summaryModule=module;sharedAttempts=attempts;
     reviewSyncNote=attempts.length?'跨裝置錯題已同步。':'目前沒有跨裝置批改紀錄；舊紀錄可由家長開啟本課手寫審核同步。';
-    updateReviewStats();
+    updateReviewStats();recordSync('shared','ready');
    },failed),failed);
   }).catch(failed);
  }
@@ -292,16 +317,22 @@
    visible.set(id,{word:question.word,kind:question.kind||'vocab',practice:'handwrite',count:1});
   }
   const items=[...visible];
-  const available=questions().some(inWrongBook);
+  const ready=reviewIndices(),available=ready.length>0;
   const retry=makeButton('重練本課錯題',()=>{
-   const bank=questions();
-   const selected=bank.map((w,i)=>i).filter(i=>inWrongBook(bank[i]));
-   if(selected.length)begin('mistakes',selected);
+   autoReview=false;
+   const selected=reviewIndices();if(selected.length)begin('mistakes',selected);
   });
   retry.disabled=!available;
-  archive.append(retry,makeButton('重新同步錯題',refreshHandwritingMistakes));
+  archive.append(retry,makeButton('重新同步錯題',()=>{refreshWorksheet();refreshHandwritingMistakes();}));
   const syncStatus=document.createElement('p');syncStatus.setAttribute('role','status');syncStatus.textContent=[assignmentSyncNote,reviewSyncNote].filter(Boolean).join(' ');archive.append(syncStatus);
-  if(!items.length){const p=document.createElement('p');p.textContent='目前沒有可重練的錯題。';archive.append(p)}
+  const synced=Object.values(flags).every(state=>state==='ready')&&lastReviewSync;
+  const waiting=Object.values(flags).some(state=>state==='loading');
+  const summary=document.createElement('p');summary.setAttribute('role','status');
+  summary.textContent=(synced?'待重練 '+ready.length+' 題｜最後同步 '+lastReviewSync:
+   waiting?'正在同步錯題…':'尚未同步成功'+(lastReviewSync?'｜上次同步 '+lastReviewSync:''))+'。';
+  archive.append(summary);
+  if(!items.length&&synced){const p=document.createElement('p');p.textContent='已同步，目前沒有可重練的錯題。';archive.append(p);}
+  const onward=nextReviewLink();if(onward)archive.append(onward);
   const activeAssignments=new Set(questions().filter(assigned).map(ident));
   for(const [id,r] of items){
    const row=document.createElement('p'),label=document.createElement('span');
@@ -412,11 +443,12 @@
   canvas.addEventListener('pointerdown',()=>{if(drawing)undone.length=0});
   const tip=document.createElement('p');tip.className='hint';tip.textContent=usesParentReview?'交卷時會先保存手寫原稿，再顯示答案。':'寫完按「對答案」，由自己或家長核對後標記；不自動判斷字形。';if(usesParentReview&&recognitionWord&&window.lessonHandwritingPilot?.supports(recognitionWord)){const badge=document.createElement('p');badge.className='badge';badge.textContent='本題支援自動辨識試用';area.append(badge)}area.append(canvas,undo,redo,clear,reveal,answer,yes,no,tip);draw();
  }
- byId('next').onclick=()=>{if(++pos<ids.length)show();else{panel('result');area.replaceChildren();byId('score').textContent=pendingCount?`本次已交卷 ${pendingCount} 題，待家長確認。`:`本次答對 ${correct} / ${ids.length} 題`;byId('review').replaceChildren(...(pendingCount?[]:[makeButton('查看本課錯題紀錄',showRecords)]));byId('retry').hidden=type==='mistakes'&&!ids.some(i=>inWrongBook(quizBank[i]));if(byId('retryWrong'))byId('retryWrong').hidden=true}};
+ byId('next').onclick=()=>{if(++pos<ids.length)show();else{panel('result');area.replaceChildren();byId('score').textContent=pendingCount?`本次已交卷 ${pendingCount} 題，待家長確認。`:`本次答對 ${correct} / ${ids.length} 題`;byId('review').replaceChildren(...(pendingCount?[]:[makeButton('查看本課錯題紀錄',showRecords)]));byId('retry').hidden=type==='mistakes'&&!ids.some(i=>inWrongBook(quizBank[i]));if(byId('retryWrong'))byId('retryWrong').hidden=true;const onward=nextReviewLink();if(onward)byId('review').append(onward)}};
  byId('retry').onclick=()=>{const remaining=type==='mistakes'?ids.filter(i=>inWrongBook(quizBank[i])):ids.slice();if(remaining.length)begin(type,remaining)};
  byId('back').onclick=()=>{quizRevision++;drawing=false;panel('practice');area.replaceChildren()};
  start=()=>begin(mode);byId('start').onclick=start;
  const previousProgress=progress;progress=()=>{previousProgress();byId('start').disabled=false;byId('start').textContent='直接開始'+(mode==='char'?'生字':'語詞')+'手寫測驗 →'};progress();
+ let worksheetFresh=false,refreshWorksheet=()=>{};
  if(homeworkSection&&homework.length&&document.currentScript?.src){
   const lesson=location.pathname.replace(/index\.html$/,'').split('/').filter(Boolean).at(-1);
   const allowed=new Set(homework.map(row=>row.number));
@@ -429,17 +461,18 @@
     if(active?.kind==='homework'){if(markedFromWorksheet(active))addHomeworkStar(heading);else heading.querySelector('.homework-star')?.remove();}
     if(!archive.hidden)renderRecords();
   };
-  const stopSync=()=>{epoch++;syncing=false;stop?.();stop=null;if(cloudWorksheetMarks.size)update([]);};
+  const stopSync=()=>{worksheetFresh=false;epoch++;syncing=false;stop?.();stop=null;if(cloudWorksheetMarks.size)update([]);};
   const sync=()=>{
     if(window.homeworkAccessState!=='allowed'){stopSync();return;}
     if(syncing)return;
     syncing=true;const myEpoch=++epoch;
     import(path.href).then(async m=>{
       if(myEpoch!==epoch||!m.worksheetLessonId.test(lesson))return;
-      const disconnect=await m.watchWorksheetMarks(lesson,s=>{if(myEpoch===epoch)update(s.online?s.questions:[]);},()=>{if(myEpoch===epoch)stopSync();});
+      const disconnect=await m.watchWorksheetMarks(lesson,s=>{if(myEpoch===epoch){worksheetFresh=s.online;update(s.online?s.questions:[]);recordSync('worksheet',s.online?'ready':'loading');}},()=>{if(myEpoch===epoch){worksheetFresh=false;stopSync();recordSync('worksheet','failed');}});
       if(myEpoch===epoch)stop=disconnect;else disconnect();
     }).catch(()=>{if(myEpoch===epoch)stopSync();});
   };
+  refreshWorksheet=()=>{stopSync();sync();};
   window.addEventListener('homework-access-change',sync);
   // Firestore's browser default cache is memory-only: never write cloud marks to localStorage.
   window.addEventListener('pagehide',stopSync);
@@ -448,5 +481,5 @@
   sync();
  }
  refreshHandwritingMistakes();
- const requested=new URLSearchParams(location.search).get('quiz');if(['char','vocab','shape'].includes(requested))begin(requested);else if(requested==='mistakes')showRecords();else if(requested==='homework'&&homework.length)begin('homework');
+ const requested=params.get('quiz');if(['char','vocab','shape'].includes(requested))begin(requested);else if(requested==='mistakes'||queued)showRecords();else if(requested==='homework'&&homework.length)begin('homework');
 })();

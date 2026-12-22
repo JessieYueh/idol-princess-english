@@ -61,12 +61,12 @@ export async function uploadAttempt(lesson,attempt){
  return id;
 }
 export async function listOwnSubmissions(lesson){
- if(!lessonPattern.test(lesson))throw Error('課別格式錯誤。');
+ if(lesson!==undefined&&!lessonPattern.test(lesson))throw Error('課別格式錯誤。');
  const {auth,db,d}=await context('child');const uid=auth.currentUser?.uid;
  if(!uid||!auth.currentUser.isAnonymous||window.homeworkAccessState!=='allowed')throw Error('請先核准這台裝置並連線。');
  const q=d.query(d.collection(db,'handwritingSubmissions'),d.where('deviceId','==',uid));
  const s=await d.getDocsFromServer(q);
- return s.docs.map(x=>({id:x.id,...x.data()})).filter(row=>row.lesson===lesson);
+ return s.docs.map(x=>({id:x.id,...x.data()})).filter(row=>lesson===undefined||row.lesson===lesson);
 }
 export async function watchOwnSubmissions(lesson,onRows,onError){
  if(!lessonPattern.test(lesson))throw Error('課別格式錯誤。');
