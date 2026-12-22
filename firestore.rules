@@ -112,6 +112,25 @@ service cloud.firestore {
         request.resource.data.grade in ['correct','wrong'] &&
         request.resource.data.reviewedAt == request.time;
     }
+    // Shared review summaries: approved devices can read grade metadata for a
+    // registered lesson. Only parents can write; original submissions stay private.
+    function validSharedHandwritingReview(row) {
+      return row.keys().hasAll(['questionId','grade','createdAt','reviewedAt']) &&
+        row.keys().hasOnly(['questionId','grade','createdAt','reviewedAt']) &&
+        row.questionId is string && row.questionId.size() > 0 && row.questionId.size() <= 120 &&
+        row.grade in ['correct','wrong'] &&
+        row.createdAt is timestamp && row.reviewedAt is timestamp &&
+        row.createdAt <= row.reviewedAt && row.reviewedAt <= request.time;
+    }
+    match /lessonHandwritingReviews/{lesson}/attempts/{token} {
+      allow get, list: if validWorksheetLesson(lesson) && (approvedDevice() || parent());
+      allow create: if validWorksheetLesson(lesson) && parent() && token.matches('[0-9a-f]{64}') &&
+        validSharedHandwritingReview(request.resource.data);
+      allow update: if validWorksheetLesson(lesson) && parent() && token.matches('[0-9a-f]{64}') &&
+        validSharedHandwritingReview(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['grade','reviewedAt']) &&
+        request.resource.data.reviewedAt > resource.data.reviewedAt;
+    }
     match /englishDailyInk/{id} {
       function ownDailyInk() {
         return approvedDevice() && id.matches(request.auth.uid + '_[a-f0-9]{64}');

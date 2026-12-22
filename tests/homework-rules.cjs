@@ -189,3 +189,43 @@ test('parent-assigned mistakes sync to approved devices for every registered les
   assert.equal((await getDoc(ref(child))).data().items,'');
  }finally{await env.cleanup()}
 });
+
+test('approved devices share handwriting grades across devices, never originals or writes',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-homework-qa',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
+ try{
+  const make=(uid,provider)=>env.authenticatedContext(uid,{firebase:{sign_in_provider:provider}}).firestore();
+  const parent=make('review-parent','google.com'),deviceA='approved-device-12345',deviceB='approved-device-67890';
+  const child=make(deviceA,'anonymous'),other=make(deviceB,'anonymous'),stranger=make('unapproved-device','anonymous');
+  const guest=env.unauthenticatedContext().firestore(),lesson='nani-g5a-l12',token='a'.repeat(64);
+  const ref=(db,l=lesson)=>doc(db,'lessonHandwritingReviews',l,'attempts',token);
+  const original=db=>doc(db,'handwritingSubmissions',deviceA+'_'+lesson+'_1');
+  const createdAt=new Date('2026-12-20T10:00:00Z'),reviewedAt=new Date('2026-12-20T11:00:00Z');
+  const row={questionId:'["char","澗"]',grade:'wrong',createdAt,reviewedAt};
+  await env.withSecurityRulesDisabled(async ctx=>{
+   const db=ctx.firestore();
+   await setDoc(doc(db,'homeworkAdmins','review-parent'),{enabled:true});
+   for(const id of [deviceA,deviceB])await setDoc(doc(db,'homeworkDevices',id),{enabled:true});
+   await setDoc(original(db),{deviceId:deviceA,...row,image:'data:image/jpeg;base64,YQ=='});
+  });
+  await assertFails(setDoc(ref(child),row));
+  await assertFails(setDoc(ref(parent),{...row,image:'private'}));
+  await assertFails(setDoc(ref(parent,'nani-g5a-l13'),row));
+  await assertSucceeds(setDoc(ref(parent),row));
+  for(const db of [child,other]){
+   const result=await assertSucceeds(getDocs(collection(db,'lessonHandwritingReviews',lesson,'attempts')));
+   assert.equal(result.docs[0].data().grade,'wrong');
+   assert.deepEqual(Object.keys(result.docs[0].data()).sort(),['createdAt','grade','questionId','reviewedAt']);
+  }
+  await assertSucceeds(getDoc(original(child)));
+  await assertFails(getDoc(original(other)));
+  for(const db of [guest,stranger]){
+   await assertFails(getDoc(ref(db)));
+   await assertFails(getDocs(collection(db,'lessonHandwritingReviews',lesson,'attempts')));
+  }
+  await assertFails(updateDoc(ref(other),{grade:'correct',reviewedAt:serverTimestamp()}));
+  await assertFails(updateDoc(ref(parent),{grade:'correct',reviewedAt}));
+  await assertFails(updateDoc(ref(parent),{questionId:'changed',reviewedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(ref(parent),{grade:'correct',reviewedAt:serverTimestamp()}));
+  assert.equal((await getDoc(ref(other))).data().grade,'correct');
+ }finally{await env.cleanup()}
+});
