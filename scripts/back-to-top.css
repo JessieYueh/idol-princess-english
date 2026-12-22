@@ -1,0 +1,30 @@
+a.homework-back-to-top {
+  position: fixed;
+  right: calc(0.9rem + env(safe-area-inset-right, 0px));
+  bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  border: 2px solid #693b73;
+  border-radius: 50%;
+  background: #fbf4fc;
+  color: #52265b;
+  box-shadow: 0 2px 8px #29182c33;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+a.homework-back-to-top:hover,
+a.homework-back-to-top:focus-visible {
+  background: #693b73;
+  color: #fff;
+}
+a.homework-back-to-top:focus-visible {
+  outline: 2px solid #52265b;
+  outline-offset: 3px;
+}
+html[data-parent-editor] a.homework-back-to-top {
+  display: none;
+}
