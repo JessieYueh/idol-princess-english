@@ -10,12 +10,13 @@
  const ident=w=>JSON.stringify([w.kind||'vocab',w.number||w.word]);
  // Old imports remain on this browser. Public worksheet questions carry no learner results.
  const worksheetMarks=new Set(Array.isArray(records.homeworkImported)?records.homeworkImported.filter(id=>typeof id==='string'):[]);
- let assignedMarks=new Map(),latestCloudReview=new Map(),assignmentModule,assignmentSyncNote='';
+ let assignedMarks=new Map(),reviewStats=new Map(),assignmentModule,assignmentSyncNote='';
  const assignmentURL=new URL('../assigned-mistakes.mjs?v=1',document.currentScript.src);
- const assigned=w=>assignmentModule?.isAssignmentPending(assignedMarks,w,latestCloudReview.get(ident(w)));
- let cloudWorksheetMarks=new Set(),localHandwritingMarks=new Set(),cloudHandwritingMarks=new Set();
+ const assigned=w=>assignmentModule?.isAssignmentPending(assignedMarks,w,reviewStats.get(ident(w))?.latest);
+ let cloudWorksheetMarks=new Set(),reviewMistakes=new Set();
+ const reviewedWrongCount=id=>reviewStats.get(id)?.wrong??0;
  const markedFromWorksheet=w=>w.kind==='homework'&&(worksheetMarks.has(ident(w))||cloudWorksheetMarks.has(w.number));
- const inWrongBook=w=>Boolean(assigned(w))||Boolean(records[ident(w)])||localHandwritingMarks.has(ident(w))||cloudHandwritingMarks.has(ident(w))||(w.kind==='homework'&&cloudWorksheetMarks.has(w.number));
+ const inWrongBook=w=>Boolean(assigned(w))||Boolean(records[ident(w)])||reviewMistakes.has(ident(w))||(w.kind==='homework'&&cloudWorksheetMarks.has(w.number));
  const duplicateHomework=w=>w.kind==='homework'&&w.answerType==='word'&&w.answer.join('')===w.word&&
   data.words.some(row=>(row.kind||'vocab')==='vocab'&&row.word===w.word);
  function addHomeworkStar(element){
@@ -98,30 +99,31 @@
     if(!groups.has(attempt.questionId))groups.set(attempt.questionId,[]);
     groups.get(attempt.questionId).push(attempt);
    }
+   const {summarizeHandwriting}=await import(summaryURL.href);
+   if(revision!==reviewRevision)return;
    for(const [questionId,items] of groups){
     const latest=items[0];
     const pending=items.some(item=>item.grade==='pending');
-    const needsPractice=items.some(item=>item.grade==='wrong'&&!item.mastered);
+    const stats=summarizeHandwriting(items).get(questionId);
+    const needsPractice=stats?.latest?.grade==='wrong';
     const group=document.createElement('details');
-    group.open=pending||needsPractice;
     const heading=document.createElement('summary');
-    heading.textContent=latest.expected+' · '+(pending?'待家長確認':needsPractice?'待複習':items.some(item=>item.mastered)?'已掌握':'已確認')+' · '+items.length+' 次作答';
+    heading.textContent=latest.expected+' · '+(pending?'待家長確認':needsPractice?'待複習':'已確認')+' · 累積寫錯 '+(stats?.wrong??0)+' 次 · '+items.length+' 次作答';
     group.append(heading);
-    if(needsPractice&&!pending)group.append(makeButton('標記已掌握',()=>updateReview(group,store=>{
-     const request=store.getAll();
-     request.onsuccess=()=>{
-      const current=request.result.filter(item=>item.questionId===questionId);
-      if(current.some(item=>item.grade==='pending'))return;
-      for(const item of current){
-       if(item.grade==='wrong'&&!item.mastered)store.put({...item,mastered:true});
-      }
-     };
-     return request;
-    })));
-    const bank=questions();
-    const index=bank.findIndex(w=>ident(w)===questionId);
-    
-    for(const attempt of items){
+    group.open=false;
+    const chooser=document.createElement('label');chooser.textContent='選擇作答 ';
+    const select=document.createElement('select');
+    for(const [i,attempt] of items.entries()){
+     const option=document.createElement('option');option.value=i;
+     option.textContent=new Date(attempt.time).toLocaleString('zh-TW')+' · '+(attempt.grade==='wrong'?'確認寫錯':attempt.grade==='correct'?'確認答對':'待家長確認');
+     select.append(option);
+    }
+    select.value=Math.max(0,items.findIndex(attempt=>attempt.grade==='pending'));
+    const detail=document.createElement('div');chooser.append(select);group.append(chooser,detail);
+    function renderLocalAttempt(){
+     detail.replaceChildren();
+     if(!group.open)return;
+     const attempt=items[Number(select.value)];
      const row=document.createElement('article');
      const date=new Date(attempt.time).toLocaleString('zh-TW');
      const label=document.createElement('p');
@@ -141,15 +143,17 @@
        const request=store.get(attempt.id);
        request.onsuccess=()=>{
         const current=request.result;
-        if(current&&current.grade!==grade)store.put({...current,grade,mastered:false});
+        if(current&&current.grade!==grade)store.put({...current,grade,mastered:false,reviewedLocalAt:Date.now()});
        };
        return request;
       }));
       button.disabled=attempt.grade===grade;
       row.append(button);
      }
-     group.append(row);
+     detail.append(row);
     }
+    select.onchange=renderLocalAttempt;
+    group.addEventListener('toggle',renderLocalAttempt);
     parentArchive.append(group);
    }
   }catch(error){
@@ -192,24 +196,43 @@
  }
 
  const archive=document.createElement('section');archive.hidden=true;byId('practice').before(archive);
- let recordsRevision=0, stopCloudMistakes=null, reviewSyncNote='';
+ let recordsRevision=0,stopCloudMistakes=null,reviewSyncNote='',localAttempts=[],cloudAttempts=[],summaryModule;
+ const summaryURL=new URL('../../scripts/handwriting-summary.mjs?v=1',document.currentScript.src);
+ const practiceCount=document.createElement('span');
+ const quizCount=document.createElement('span');
+ for(const node of [practiceCount,quizCount]){node.className='hint';node.style.marginInlineStart='.55em';}
+ byId('word').after(practiceCount);
+ byId('question').after(quizCount);
+ let displayedQuizQuestion=null;
+ function updateCounts(){
+  const practice=data.words[Number(byId('wordSelect').value)];
+  practiceCount.textContent=practice?'累積寫錯 '+reviewedWrongCount(ident(practice))+' 次':'';
+  quizCount.textContent=displayedQuizQuestion?'累積寫錯 '+reviewedWrongCount(ident(displayedQuizQuestion))+' 次':'';
+ }
+ new MutationObserver(updateCounts).observe(byId('word'),{childList:true,characterData:true,subtree:true});
+ function updateReviewStats(){
+  if(summaryModule){
+   reviewStats=summaryModule.summarizeHandwriting(summaryModule.mergeHandwriting(localAttempts,cloudAttempts));
+   reviewMistakes=new Set([...reviewStats].filter(([,stat])=>stat.latest?.grade==='wrong').map(([id])=>id));
+  }
+  updateCounts();renderRecords();
+ }
  function stopMistakeReview(){
   recordsRevision++;stopCloudMistakes?.();stopCloudMistakes=null;
  }
- function closeRecords(){archive.hidden=true;stopMistakeReview();}
+ function closeRecords(){archive.hidden=true;}
  function refreshHandwritingMistakes(){
+  if(editingLesson)return;
   stopMistakeReview();
-  const revision=recordsRevision;
-  const current=()=>!archive.hidden&&revision===recordsRevision;
-  accessAttempts('readonly',store=>store.getAll()).then(attempts=>{
+  const revision=recordsRevision,current=()=>revision===recordsRevision;
+  Promise.all([accessAttempts('readonly',store=>store.getAll()).catch(()=>[]),import(summaryURL.href)]).then(([attempts,module])=>{
    if(!current())return;
-   localHandwritingMarks=new Set(attempts.filter(item=>item.grade==='wrong'&&!item.mastered).map(item=>item.questionId));
-   renderRecords();
+   localAttempts=attempts;summaryModule=module;updateReviewStats();
   }).catch(()=>{});
   if(window.homeworkAccessState!=='allowed'){
-   cloudHandwritingMarks.clear();assignedMarks.clear();latestCloudReview.clear();assignmentSyncNote='';
+   cloudAttempts=[];assignedMarks.clear();assignmentSyncNote='';
    reviewSyncNote='等候裝置連線及核准。請在孩子原本作答的瀏覽器查看雲端批改。';
-   renderRecords();return;
+   updateReviewStats();return;
   }
   reviewSyncNote='正在同步家長批改…';
   assignmentSyncNote='正在同步家長指定錯題…';renderRecords();
@@ -223,37 +246,24 @@
   });
   const failed=()=>{
    if(!current())return;
-   reviewSyncNote='無法讀取雲端批改。請在原本作答的裝置連線後，按「重新同步錯題」。';
-   renderRecords();
+   reviewSyncNote='無法讀取雲端批改。請連線後按「重新同步錯題」。';renderRecords();
   };
-  import(cloudURL.href).then(cloud=>{
+  Promise.all([import(cloudURL.href),import(summaryURL.href)]).then(([cloud,module])=>{
    if(!current())return null;
    return cloud.watchOwnSubmissions(cloudLesson,attempts=>{
     if(!current())return;
     if(!attempts){reviewSyncNote='等待連線，尚未確認最新批改。';renderRecords();return;}
-    const reviewed=new Map();
-    for(const item of attempts){
-     if(!['correct','wrong'].includes(item.grade))continue;
-     const previous=reviewed.get(item.questionId);
-     const time=item.reviewedAt?.toMillis?.()||item.createdAt?.toMillis?.()||0;
-     if(!previous||time>=previous.time)reviewed.set(item.questionId,{grade:item.grade,time,created:item.createdAt?.toMillis?.()||0});
-    }
-    latestCloudReview=reviewed;
-    cloudHandwritingMarks=new Set([...reviewed].filter(([,item])=>item.grade==='wrong').map(([id])=>id));
-    const available=questions().filter(q=>cloudHandwritingMarks.has(ident(q))).length;
-    reviewSyncNote=available?'已同步：'+available+' 題經家長確認寫錯。':
-     cloudHandwritingMarks.size?'已同步，但批改錯題已找不到對應的現有題目。':
-     attempts.some(item=>item.grade==='pending')?'已同步。仍有作答待家長確認；只有「確認寫錯」的題目會加入錯題。':
-     '已同步，目前這台裝置沒有本課雲端批改錯題。';
-    renderRecords();
+    summaryModule=module;cloudAttempts=attempts;
+    reviewSyncNote=attempts.some(item=>item.grade==='pending')?'已同步。仍有作答待家長確認。':'家長批改已同步。';
+    updateReviewStats();
    },failed);
   }).then(stop=>{if(!stop)return;if(current())stopCloudMistakes=stop;else stop();}).catch(failed);
  }
  function showRecords(){
-  panel('practice');archive.hidden=false;refreshHandwritingMistakes();
+  panel('practice');archive.hidden=false;refreshHandwritingMistakes();renderRecords();
  }
- window.addEventListener('homework-access-change',()=>{if(!archive.hidden)refreshHandwritingMistakes()});
- for(const event of ['pageshow','online'])window.addEventListener(event,()=>{if(!archive.hidden)refreshHandwritingMistakes()});
+ window.addEventListener('homework-access-change',refreshHandwritingMistakes);
+ for(const event of ['pageshow','online'])window.addEventListener(event,refreshHandwritingMistakes);
  window.addEventListener('pagehide',stopMistakeReview);
  function renderRecords(){
   if(archive.hidden)return;
@@ -280,13 +290,13 @@
   const activeAssignments=new Set(questions().filter(assigned).map(ident));
   for(const [id,r] of items){
    const row=document.createElement('p'),label=document.createElement('span');
-   label.textContent=`${r.word} · ${r.practice==='shape'?'形近字選字':r.kind==='char'?'生字手寫':r.kind==='homework'?'作業補充':'語詞手寫'} · 需複習 ${r.count} 次 `;
+   label.textContent=`${r.word} · ${r.practice==='shape'?'形近字選字':r.kind==='char'?'生字手寫':r.kind==='homework'?'作業補充':'語詞手寫'} · 累積寫錯 ${reviewedWrongCount(id)} 次${records[id]?.practice==='shape'?' · 選錯 '+records[id].count+' 次':''} `;
    const worksheet=homework.find(question=>ident(question)===id);
    if(worksheet&&markedFromWorksheet(worksheet))addHomeworkStar(label);
    row.append(label);
    if(records[id])row.append(makeButton('移除本機紀錄',()=>{if(confirm('確定已熟練，要移除本機錯題紀錄嗎？')){delete records[id];persist();renderRecords()}}));
    if(activeAssignments.has(id)){const source=document.createElement('small');source.textContent='（家長指定）';row.append(source)}
-   if(cloudHandwritingMarks.has(id)){const source=document.createElement('small');source.textContent='（家長確認寫錯）';row.append(source)}
+   if(reviewMistakes.has(id)){const source=document.createElement('small');source.textContent='（家長確認寫錯）';row.append(source)}
    else if(worksheet&&cloudWorksheetMarks.has(worksheet.number)){const source=document.createElement('small');source.textContent='（家長標記）';row.append(source)}
    archive.append(row);
   }
@@ -317,6 +327,7 @@
    byId('question').textContent=reading?'看注音寫語詞：'+reading:'語詞注音尚未設定，請先由家長補上。';
    const hint=document.createElement('p');hint.className='hint';hint.textContent='語意提示：'+w.meaning;area.append(hint);
   }
+  displayedQuizQuestion=w;updateCounts();
   const expected=w.answer?.join(w.answerType==='word'?'':' ')||w.word;
   const answerLength=w.answer?.length||Array.from(w.word).length;
   const recognitionWord=w.answerType==='word'?w.answer.join(''):w.kind==='homework'?'':w.word;
@@ -421,5 +432,6 @@
   window.addEventListener('online',sync);
   sync();
  }
+ refreshHandwritingMistakes();
  const requested=new URLSearchParams(location.search).get('quiz');if(['char','vocab','shape'].includes(requested))begin(requested);else if(requested==='mistakes')showRecords();else if(requested==='homework'&&homework.length)begin('homework');
 })();

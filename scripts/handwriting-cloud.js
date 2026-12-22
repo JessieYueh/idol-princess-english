@@ -52,5 +52,8 @@ export async function listSubmissions(lesson){
 export async function gradeSubmission(id,grade){
  if(!/^[A-Za-z0-9_-]{20,80}_nani-g5a-l(0[1-9]|1[0-2])_[1-9][0-9]{0,8}$/.test(id)||!['correct','wrong'].includes(grade))throw Error('審核資料格式錯誤。');
  const {db,d}=await context('parent');
- await d.updateDoc(d.doc(db,'handwritingSubmissions',id),{grade,reviewedAt:d.serverTimestamp()});
+ const ref=d.doc(db,'handwritingSubmissions',id);
+ await d.updateDoc(ref,{grade,reviewedAt:d.serverTimestamp()});
+ try{return (await d.getDocFromServer(ref)).data()?.reviewedAt;}
+ catch{return d.Timestamp.now();}
 }
