@@ -4,7 +4,7 @@
  const key='chinese-mistakes-v1:'+location.pathname.replace(/index\.html$/,'').replace(/\/$/,''), byId=id=>document.getElementById(id);
  let records={};try{const value=JSON.parse(localStorage.getItem(key));if(value&&typeof value==='object'&&!Array.isArray(value))records=value}catch(e){}
  const homework=window.lessonHomework||[];
- const cloudURL=new URL('../../scripts/handwriting-cloud.js?v=lesson12-cloud1',document.currentScript.src);
+ const cloudURL=new URL('../../scripts/handwriting-cloud.js?v=family-review1',document.currentScript.src);
  const cloudLesson=location.pathname.replace(/index\.html$/,'').split('/').filter(Boolean).at(-1);
  function questions(){return [...data.words,...homework]}
  const ident=w=>JSON.stringify([w.kind||'vocab',w.number||w.word]);
@@ -196,8 +196,8 @@
  }
 
  const archive=document.createElement('section');archive.hidden=true;byId('practice').before(archive);
- let recordsRevision=0,stopCloudMistakes=null,reviewSyncNote='',localAttempts=[],cloudAttempts=[],summaryModule;
- const summaryURL=new URL('../../scripts/handwriting-summary.mjs?v=1',document.currentScript.src);
+ let recordsRevision=0,stopCloudMistakes=[],reviewSyncNote='',localAttempts=[],cloudAttempts=[],sharedAttempts=[],summaryModule;
+ const summaryURL=new URL('../../scripts/handwriting-summary.mjs?v=family-review1',document.currentScript.src);
  const practiceCount=document.createElement('span');
  const quizCount=document.createElement('span');
  for(const node of [practiceCount,quizCount]){node.className='hint';node.style.marginInlineStart='.55em';}
@@ -212,29 +212,31 @@
  new MutationObserver(updateCounts).observe(byId('word'),{childList:true,characterData:true,subtree:true});
  function updateReviewStats(){
   if(summaryModule){
-   reviewStats=summaryModule.summarizeHandwriting(summaryModule.mergeHandwriting(localAttempts,cloudAttempts));
+   reviewStats=summaryModule.summarizeHandwriting(summaryModule.mergeSharedHandwriting(localAttempts,cloudAttempts,sharedAttempts));
    reviewMistakes=new Set([...reviewStats].filter(([,stat])=>stat.latest?.grade==='wrong').map(([id])=>id));
   }
   updateCounts();renderRecords();
  }
  function stopMistakeReview(){
-  recordsRevision++;stopCloudMistakes?.();stopCloudMistakes=null;
+  recordsRevision++;for(const stop of stopCloudMistakes)stop();stopCloudMistakes=[];
  }
  function closeRecords(){archive.hidden=true;}
  function refreshHandwritingMistakes(){
   if(editingLesson)return;
   stopMistakeReview();
   const revision=recordsRevision,current=()=>revision===recordsRevision;
-  Promise.all([accessAttempts('readonly',store=>store.getAll()).catch(()=>[]),import(summaryURL.href)]).then(([attempts,module])=>{
+  const cloudImport=import(cloudURL.href);
+  Promise.all([accessAttempts('readonly',store=>store.getAll()).catch(()=>[]),import(summaryURL.href),cloudImport]).then(async ([attempts,module,cloud])=>{
+   const mapped=await Promise.all(attempts.map(async row=>row.cloudId?{...row,reviewKey:await cloud.reviewKey(row.cloudId)}:row));
    if(!current())return;
-   localAttempts=attempts;summaryModule=module;updateReviewStats();
+   localAttempts=mapped;summaryModule=module;updateReviewStats();
   }).catch(()=>{});
   if(window.homeworkAccessState!=='allowed'){
-   cloudAttempts=[];assignedMarks.clear();assignmentSyncNote='';
-   reviewSyncNote='等候裝置連線及核准。請在孩子原本作答的瀏覽器查看雲端批改。';
+   cloudAttempts=[];sharedAttempts=[];assignedMarks.clear();assignmentSyncNote='';
+   reviewSyncNote='等候裝置連線及核准，以同步跨裝置錯題。';
    updateReviewStats();return;
   }
-  reviewSyncNote='正在同步家長批改…';
+  reviewSyncNote='正在同步跨裝置錯題…';
   assignmentSyncNote='正在同步家長指定錯題…';renderRecords();
   import(assignmentURL.href).then(async module=>{
    const marks=await module.readAssignments(cloudLesson,'child');
@@ -246,18 +248,31 @@
   });
   const failed=()=>{
    if(!current())return;
-   reviewSyncNote='無法讀取雲端批改。請連線後按「重新同步錯題」。';renderRecords();
+   reviewSyncNote='無法同步跨裝置錯題。請連線後按「重新同步錯題」。';renderRecords();
   };
-  Promise.all([import(cloudURL.href),import(summaryURL.href)]).then(([cloud,module])=>{
-   if(!current())return null;
-   return cloud.watchOwnSubmissions(cloudLesson,attempts=>{
+  Promise.all([cloudImport,import(summaryURL.href)]).then(([cloud,module])=>{
+   if(!current())return;
+   const subscribe=(promise,onError)=>promise.then(stop=>{
+    if(current())stopCloudMistakes.push(stop);else stop();
+   }).catch(onError);
+   let ownVersion=0;
+   subscribe(cloud.watchOwnSubmissions(cloudLesson,async attempts=>{
+    const ticket=++ownVersion;
+    if(!current()||!attempts)return;
+    try{
+     const mapped=await Promise.all(attempts.map(async row=>({...row,reviewKey:await cloud.reviewKey(row.id)})));
+     if(!current()||ticket!==ownVersion)return;
+     summaryModule=module;cloudAttempts=mapped;updateReviewStats();
+    }catch{/* Shared results remain available if an older local record cannot be matched. */}
+   },()=>{}),()=>{});
+   subscribe(cloud.watchSharedReviews(cloudLesson,attempts=>{
     if(!current())return;
-    if(!attempts){reviewSyncNote='等待連線，尚未確認最新批改。';renderRecords();return;}
-    summaryModule=module;cloudAttempts=attempts;
-    reviewSyncNote=attempts.some(item=>item.grade==='pending')?'已同步。仍有作答待家長確認。':'家長批改已同步。';
+    if(!attempts){reviewSyncNote='等待連線，尚未確認最新跨裝置錯題。';renderRecords();return;}
+    summaryModule=module;sharedAttempts=attempts;
+    reviewSyncNote=attempts.length?'跨裝置錯題已同步。':'目前沒有跨裝置批改紀錄；舊紀錄可由家長開啟本課手寫審核同步。';
     updateReviewStats();
-   },failed);
-  }).then(stop=>{if(!stop)return;if(current())stopCloudMistakes=stop;else stop();}).catch(failed);
+   },failed),failed);
+  }).catch(failed);
  }
  function showRecords(){
   panel('practice');archive.hidden=false;refreshHandwritingMistakes();renderRecords();

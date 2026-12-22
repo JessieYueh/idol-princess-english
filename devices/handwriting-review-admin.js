@@ -1,5 +1,5 @@
-import {attemptTime,gradeLabel,summarizeHandwriting} from '../scripts/handwriting-summary.mjs?v=1';
-import {listSubmissions,gradeSubmission} from '../scripts/handwriting-cloud.js?v=wrong-count1';
+import {attemptTime,gradeLabel,summarizeHandwriting} from '../scripts/handwriting-summary.mjs?v=family-review1';
+import {listSubmissions,gradeSubmission,syncSharedReviews} from '../scripts/handwriting-cloud.js?v=family-review1';
 const section=document.getElementById('handwriting-review-panel');
 const list=document.getElementById('handwriting-review-list');
 const status=document.getElementById('handwriting-review-status');
@@ -36,6 +36,16 @@ async function refresh(){
   }
   status.textContent=title+'：'+(rows.length?'共 '+groups.size+' 題、'+rows.length+' 筆作答。展開題目後可切換每次作答。':'尚無已同步的手寫作答。');
   for(const attempts of groups.values())list.append(makeQuestionGroup(attempts,own));
+  if(rows.some(row=>row.grade==='correct'||row.grade==='wrong')){
+   const loaded=status.textContent;
+   status.textContent=loaded+' 正在同步本課歷次批改…';
+   try{
+    await syncSharedReviews(lesson,rows);
+    if(authorized&&own===revision)status.textContent=loaded+' 跨裝置錯題已同步。';
+   }catch{
+    if(authorized&&own===revision)status.textContent=loaded+' 本課舊錯題未能同步到其他裝置，請按「重新整理本課作答」重試。';
+   }
+  }
  }catch(e){if(authorized&&own===revision)status.textContent='無法讀取雲端作答。請確認家長帳號權限、連線及資料庫規則。';}
  finally{if(own===revision)button.disabled=false}
 }
@@ -70,8 +80,8 @@ function makeQuestionGroup(attempts,own){
   const info=document.createElement('p');
   info.textContent='題目：'+row.question+'｜正解：'+row.expected;
   const outcome=document.createElement('p');
-  const last=summarizeHandwriting(attempts.filter(x=>x.deviceId===row.deviceId)).get(row.questionId)?.latest;
-  outcome.textContent=last?.grade==='wrong'?'這台裝置最近一次批改為寫錯，手寫題列入錯題本。':last?.grade==='correct'?'這台裝置最近一次批改為答對，移出手寫錯題。':'這台裝置尚未有已批改的作答。';
+  const last=summarizeHandwriting(attempts).get(row.questionId)?.latest;
+  outcome.textContent=last?.grade==='wrong'?'最近一次批改為寫錯，手寫題列入共用錯題本。':last?.grade==='correct'?'最近一次批改為答對，移出共用手寫錯題；累積寫錯次數仍保留。':'這一題尚未有已批改的作答。';
   const img=document.createElement('img');img.alt='孩子交卷時的手寫原稿';img.style.cssText='display:block;width:min(100%,320px);height:auto;border:1px solid #cad9d5';
   if(typeof row.image==='string'&&row.image.startsWith('data:image/jpeg;base64,'))img.src=row.image;
   const result=document.createElement('p');result.setAttribute('role','status');
