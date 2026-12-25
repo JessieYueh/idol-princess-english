@@ -6,7 +6,7 @@
 <title>家長管理｜家庭作業</title>
 <link rel="stylesheet" href="../scripts/homework-style.css">
 <script src="../scripts/homework-config.js?v=runtime-config1"></script>
-<script type="module" src="./admin.js?v=review-queue1"></script>
+<script type="module" src="./admin.js?v=weekly20261225"></script>
 <style>
 #progress-list{display:grid;gap:.25rem;margin:.75rem 0} .progress-row{display:flex;align-items:center;min-height:44px;gap:.45rem;padding:0 .5rem;border-radius:10px;background:#eff7f4} .progress-row input{width:22px;height:22px;flex:none;accent-color:#0e675c}
 </style>
@@ -15,7 +15,7 @@
 </head>
 <link rel="stylesheet" href="../scripts/back-to-top.css?v=1"><body id="top" class="parent-dashboard">
 <main>
-<header class="hero"><img class="hero-art" src="maruko.webp" width="480" height="528" alt=""><p><a href="../">← 回到學習中心</a></p><p class="caption">櫻花小教室 · 家長工作桌</p><h1>家長管理</h1><div class="quick-links"><a href="#parent-lesson-panel">課程管理</a><a href="#handwriting-review-panel">國語手寫審核</a><a href="#english-review">英文手寫審核</a><a href="#worksheet-review-panel">作業錯題</a><a href="#admin-device-panel">裝置管理</a></div><p>只有家長需要 Google 登入。孩子的 iPad 或 iPhone 核准一次後，使用同一個瀏覽器就不用再輸入密碼。</p></header>
+<header class="hero"><img class="hero-art" src="maruko.webp" width="480" height="528" alt=""><p><a href="../">← 回到學習中心</a></p><p class="caption">櫻花小教室 · 家長工作桌</p><h1>家長管理</h1><div class="quick-links"><a href="#parent-lesson-panel">課程管理</a><a href="#handwriting-review-panel">國語手寫審核</a><a href="#english-review">英文手寫審核</a><a href="#weekly-review">日期複習／學校拼字批改</a><a href="#worksheet-review-panel">作業錯題</a><a href="#admin-device-panel">裝置管理</a></div><p>只有家長需要 Google 登入。孩子的 iPad 或 iPhone 核准一次後，使用同一個瀏覽器就不用再輸入密碼。</p></header>
 <section class="panel">
 <p id="admin-status" role="status" aria-live="polite">正在確認家長登入…</p>
 <div class="controls"><button type="button" id="admin-in" class="primary" hidden>家長 Google 登入</button><button type="button" id="admin-out" hidden>登出家長管理</button></div>
@@ -95,6 +95,6 @@
 
 
 <footer><a href="../">回到學習中心</a></footer>
-</main>
+<section class="panel" id="weekly-review" hidden><h2>日期複習／學校拼字批改</h2><label>課程 <select id="weekly-course"></select></label> <label>篩選 <select id="weekly-filter"><option value="pending">待批改</option><option value="all">全部紀錄</option></select></label> <button id="weekly-refresh">重新整理</button><p id="weekly-status" role="status"></p><div id="weekly-list"></div></section></main>
 <a class="homework-back-to-top" href="#top" aria-label="回到頁面頂端" title="回到頁面頂端"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></a></body>
 </html>

@@ -172,6 +172,63 @@ service cloud.firestore {
       }
     }
 
+
+    // Registered weekly review units: immutable attempt metadata is shared only
+    // across approved family devices. Ink is a separate owner/parent-only doc.
+    // A pending grade never overwrites previous reviewed attempts; each attempt
+    // has a unique random ID. No personal information in the static bank.
+    function weeklyCourse(course) {
+      return course in ['zh-20261225','en-20261225','school-spelling'];
+    }
+    function weeklyQuestion(course, question) {
+      return question is string && (
+        (course == 'zh-20261225' && question.matches('q(0[1-9]|1[0-9]|2[0-6])')) ||
+        (course == 'en-20261225' && question.matches('q(0[1-9]|1[0-9]|20)')) ||
+        (course == 'school-spelling' && question.matches('w(0[1-9]|1[0-6])')));
+    }
+    function weeklyChoice(course, question) {
+      return (course == 'zh-20261225' && question in ['q03','q07','q11','q15','q18','q23']) ||
+        (course == 'en-20261225' && question.matches('q(0[1-9]|1[0-2])'));
+    }
+    function weeklyMeta(course, row) {
+      return weeklyQuestion(course,row.question) && row.createdAt is timestamp &&
+        ((weeklyChoice(course,row.question) || course == 'school-spelling') ? row.result is bool : row.result == null) &&
+        (row.grade == null || row.grade is bool);
+    }
+    function weeklyInk(row) {
+      return row.keys().hasAll(['owner','ink']) && row.keys().hasOnly(['owner','ink']) &&
+        row.owner is string && row.owner == request.auth.uid &&
+        row.ink is string && row.ink.size() > 2 && row.ink.size() <= 180000 &&
+        row.ink.matches('\\[.*\\]');
+    }
+    match /weeklyReview/{course}/attempts/{attempt} {
+      allow get, list: if weeklyCourse(course) && (approvedDevice() || parent());
+      allow create: if weeklyCourse(course) && approvedDevice() && attempt.matches('[A-Za-z0-9]{20}') &&
+        request.resource.data.keys().hasAll(['question','result','grade','createdAt']) &&
+        request.resource.data.keys().hasOnly(['question','result','grade','createdAt']) &&
+        weeklyMeta(course,request.resource.data) && request.resource.data.grade == null &&
+        request.resource.data.createdAt == request.time &&
+        (weeklyChoice(course,request.resource.data.question) ||
+          (existsAfter(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)/private/answer) &&
+           getAfter(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)/private/answer).data.owner == request.auth.uid));
+      allow update: if weeklyCourse(course) && parent() && attempt.matches('[A-Za-z0-9]{20}') &&
+        !weeklyChoice(course,resource.data.question) &&
+        request.resource.data.keys().hasAll(['question','result','grade','createdAt','reviewedAt']) &&
+        request.resource.data.keys().hasOnly(['question','result','grade','createdAt','reviewedAt']) &&
+        weeklyMeta(course,request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['grade','reviewedAt']) &&
+        request.resource.data.grade is bool && request.resource.data.reviewedAt == request.time;
+      match /private/answer {
+        allow get: if weeklyCourse(course) && (parent() || (approvedDevice() && resource.data.owner == request.auth.uid));
+        allow create: if weeklyCourse(course) && approvedDevice() && attempt.matches('[A-Za-z0-9]{20}') &&
+          !exists(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)) &&
+          existsAfter(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)) &&
+          weeklyQuestion(course,getAfter(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)).data.question) &&
+          !weeklyChoice(course,getAfter(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)).data.question) &&
+          weeklyInk(request.resource.data);
+      }
+    }
+
     match /homework/gept {
       allow get: if approvedDevice() || parent();
       allow create: if parent() &&

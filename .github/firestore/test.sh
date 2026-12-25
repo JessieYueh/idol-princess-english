@@ -16,7 +16,7 @@ pid=$!
 for i in {1..30}; do
   kill -0 "$pid"
   if curl -fs "http://$FIRESTORE_EMULATOR_HOST/" >/dev/null; then
-    node --test --test-concurrency=1 tests/homework-rules.cjs tests/english-ink-rules.cjs
+    node --test --test-concurrency=1 tests/homework-rules.cjs tests/english-ink-rules.cjs tests/weekly-review-rules.cjs
     exit 0
   fi
   sleep 1
