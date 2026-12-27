@@ -17,7 +17,7 @@
  const reviewedWrongCount=id=>reviewStats.get(id)?.wrong??0;
  const markedFromWorksheet=w=>w.kind==='homework'&&(worksheetMarks.has(ident(w))||cloudWorksheetMarks.has(w.number));
  const inWrongBook=w=>Boolean(assigned(w))||Boolean(records[ident(w)])||reviewMistakes.has(ident(w))||(w.kind==='homework'&&cloudWorksheetMarks.has(w.number));
- const duplicateHomework=w=>w.kind==='homework'&&w.answerType==='word'&&w.answer.join('')===w.word&&
+ const duplicateHomework=w=>w.kind==='homework'&&
   data.words.some(row=>(row.kind||'vocab')==='vocab'&&row.word===w.word);
  function addHomeworkStar(element){
   if(element.querySelector('.homework-star'))return;
