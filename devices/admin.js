@@ -3,7 +3,7 @@ import {showHandwritingPanel} from './handwriting-review-admin.js?v=review-queue
 import {setupWorksheetReview} from './worksheet-review-admin.js?v=lesson12-cloud1';
 import {setupProgressReset} from './reset-progress.js?v=1';
 import {taipeiDate,indexOfDate,offsetDate} from '../units/gept-daily/schedule.js';
-import {showWeeklyReview} from './weekly-review-admin.mjs?v=20261225';
+import {showWeeklyReview} from './weekly-review-admin.mjs?v=20261228';
 import {showEnglishReview} from './english-review.js';
 const $=id=>document.getElementById(id);
 const status=$('admin-status'), deviceMsg=$('device-message'), planStatus=$('plan-status');

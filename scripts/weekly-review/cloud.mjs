@@ -13,13 +13,16 @@ export async function watch(course,callback,error){
  const {d,db}=await child();
  return d.onSnapshot(col(d,db,course),{includeMetadataChanges:true},s=>callback(s.metadata.fromCache?null:s.docs.filter(x=>!x.metadata.hasPendingWrites).map(x=>({id:x.id,...x.data()}))),error);
 }
-export async function submit(course,q,result,ink){
+export async function submit(course,q,result,answer){
  validate(course,q);
  const {d,db,auth}=await child();
  const ref=d.doc(col(d,db,course));
  const batch=d.writeBatch(db);
  batch.set(ref,{question:q.id,result,grade:null,createdAt:d.serverTimestamp()});
- if(q.kind==='write')batch.set(d.doc(ref,'private','answer'),{owner:auth.currentUser.uid,ink});
+ if(q.kind==='write'){
+  if(!answer||Object.keys(answer).length!==1||!(typeof answer.ink==='string'||(!course.startsWith('zh-')&&typeof answer.response==='string'&&answer.response.trim()&&answer.response.length<=240)))throw Error('作答格式錯誤');
+  batch.set(d.doc(ref,'private','answer'),{owner:auth.currentUser.uid,...answer});
+ }
  await batch.commit();
  return ref.id;
 }

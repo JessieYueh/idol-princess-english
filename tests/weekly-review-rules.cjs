@@ -40,6 +40,26 @@ test('registered review units: private ink, exact questions, family grades and i
  await assertSucceeds(write(child,'school-spelling',2,'w01',true));
  assert.deepEqual(wrongIds(await rows(other,'school-spelling')),[]);
  assert.equal((await rows(other,'zh-20261225')).length,2);assert.equal((await rows(other,'en-20261225')).length,2);
+ const typed=(db,course,i,question,result,answer,owner=user,meta={})=>{const batch=writeBatch(db);batch.set(doc(db,path(course,i)),{question,result,grade:null,createdAt:serverTimestamp(),...meta});batch.set(doc(db,path(course,i)+'/private/answer'),{owner,...answer});return batch.commit()};
+ for(const [course,q,result] of [['en-20261225','q13',null],['school-spelling','w02',false]]){
+  const data={response:'sunny'};
+  for(const bad of [{response:''},{response:'   \n '},{response:123},{response:'a'.repeat(241)},{response:'sunny',ink},{response:'sunny',extra:true},{}])await assertFails(typed(child,course,3,q,result,bad));
+  await assertFails(typed(unknown,course,3,q,result,data));await assertFails(typed(child,course,3,q,result,data,otherId));await assertFails(typed(child,course,3,q,result,data,user,{response:'leak'}));
+  await assertSucceeds(typed(child,course,3,q,result,data));
+  const privateRef=db=>doc(db,path(course,3)+'/private/answer');
+  for(const db of [other,unknown,publicDb])await assertFails(getDoc(privateRef(db)));
+  assert.equal((await getDoc(privateRef(child))).data().response,'sunny');assert.equal((await getDoc(privateRef(parent))).data().response,'sunny');
+  assert.equal((await rows(other,course)).find(r=>r.id===cid(3)).response,undefined);
+  await assertFails(updateDoc(privateRef(child),{response:'different'}));await assertFails(updateDoc(privateRef(parent),{owner:otherId}));await assertFails(deleteDoc(privateRef(child)));
+  await assertFails(updateDoc(doc(child,path(course,3)),{grade:true,reviewedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(parent,path(course,3)),{grade:false,reviewedAt:serverTimestamp()}));
+  assert.ok(wrongIds(await rows(other,course)).includes(q));
+  await assertSucceeds(typed(child,course,4,q,course==='school-spelling'?true:null,{response:'It is sunny.\nI like music.'}));
+  await assertSucceeds(updateDoc(doc(parent,path(course,4)),{grade:true,reviewedAt:serverTimestamp()}));
+  assert.ok(!wrongIds(await rows(other,course)).includes(q));
+ }
+ await assertFails(typed(child,'zh-20261225',3,'q01',null,{response:'sunny'}));
+ await assertFails(typed(child,'en-20261225',5,'q01',true,{response:'sunny'}));
  await assertFails(write(child,'zh-20270101',1,'q01'));
  await assertFails(setDoc(doc(child,'homework/gept/words/sunny'),{tries:1,correct:true,firstResult:true,firstDate:'2026-12-25',updatedAt:serverTimestamp(),extra:true}));
  }finally{await env.cleanup()}

@@ -201,6 +201,15 @@ service cloud.firestore {
         row.ink is string && row.ink.size() > 2 && row.ink.size() <= 180000 &&
         row.ink.matches('\\[.*\\]');
     }
+    // Private English answer: exactly one of legacy/pressure ink or typed response.
+    // Metadata and private answers remain separate and immutable to child devices.
+    function weeklyTyped(course,row) {
+      return course in ['en-20261225','school-spelling'] &&
+        row.keys().hasAll(['owner','response']) && row.keys().hasOnly(['owner','response']) &&
+        row.owner is string && row.owner == request.auth.uid &&
+        row.response is string && row.response.size() >= 1 && row.response.size() <= 240 &&
+        row.response.matches('(?s).*[^\\s].*');
+    }
     match /weeklyReview/{course}/attempts/{attempt} {
       allow get, list: if weeklyCourse(course) && (approvedDevice() || parent());
       allow create: if weeklyCourse(course) && approvedDevice() && attempt.matches('[A-Za-z0-9]{20}') &&
@@ -225,7 +234,7 @@ service cloud.firestore {
           existsAfter(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)) &&
           weeklyQuestion(course,getAfter(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)).data.question) &&
           !weeklyChoice(course,getAfter(/databases/$(database)/documents/weeklyReview/$(course)/attempts/$(attempt)).data.question) &&
-          weeklyInk(request.resource.data);
+          (weeklyInk(request.resource.data) || weeklyTyped(course,request.resource.data));
       }
     }
 
