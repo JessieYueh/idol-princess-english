@@ -6,7 +6,7 @@ const root=require('node:path').join(__dirname,'..');
 const read=path=>fs.readFileSync(require('node:path').join(root,path),'utf8');
 const lessonCode=read('chinese/units/lesson-tests.js');
 test('public worksheet question sets contain content only, not learner grading',()=>{
-  for(const [lesson,count] of [['07',52],['08',37]]){
+  for(const [lesson,count] of [['07',52],['08',37],['09',62],['10',66],['11',100]]){
     const window={};
     const content=read('chinese/units/nani-g5a-l'+lesson+'/homework.js');
     vm.runInNewContext(content,{window});
