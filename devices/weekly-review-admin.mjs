@@ -1,5 +1,5 @@
-import {banks} from '../scripts/weekly-review/banks.mjs';
-import {parentAttempts,grade} from '../scripts/weekly-review/cloud.mjs?v=20261228';
+import {banks} from '../scripts/weekly-review/banks.mjs?v=20270101';
+import {parentAttempts,grade} from '../scripts/weekly-review/cloud.mjs?v=20270101';
 import {paintInk} from '../scripts/weekly-review/ink.mjs';
 import {stats} from '../scripts/weekly-review/stats.mjs';
 const $=id=>document.getElementById(id),panel=$('weekly-review'),picker=$('weekly-course'),list=$('weekly-list'),status=$('weekly-status');

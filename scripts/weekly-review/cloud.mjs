@@ -1,5 +1,5 @@
 import {context} from '../homework-cloud.js?v=runtime-config1';
-import {banks} from './banks.mjs';
+import {banks} from './banks.mjs?v=20270101';
 const col=(d,db,course)=>d.collection(db,'weeklyReview',course,'attempts');
 function validate(course,q){if(!banks[course]?.questions.some(x=>x.id===q.id))throw Error('未登記題目')}
 async function child(){
