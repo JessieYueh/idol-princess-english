@@ -178,17 +178,21 @@ service cloud.firestore {
     // A pending grade never overwrites previous reviewed attempts; each attempt
     // has a unique random ID. No personal information in the static bank.
     function weeklyCourse(course) {
-      return course in ['zh-20261225','en-20261225','school-spelling'];
+      return course in ['zh-20261225','en-20261225','zh-20270101','en-20270101','school-spelling'];
     }
     function weeklyQuestion(course, question) {
       return question is string && (
         (course == 'zh-20261225' && question.matches('q(0[1-9]|1[0-9]|2[0-6])')) ||
         (course == 'en-20261225' && question.matches('q(0[1-9]|1[0-9]|20)')) ||
+        (course == 'zh-20270101' && question.matches('q(0[1-9]|1[0-9]|2[0-4])')) ||
+        (course == 'en-20270101' && question.matches('q(0[1-9]|1[0-9]|20)')) ||
         (course == 'school-spelling' && question.matches('w(0[1-9]|1[0-6])')));
     }
     function weeklyChoice(course, question) {
       return (course == 'zh-20261225' && question in ['q03','q07','q11','q15','q18','q23']) ||
-        (course == 'en-20261225' && question.matches('q(0[1-9]|1[0-2])'));
+        (course == 'en-20261225' && question.matches('q(0[1-9]|1[0-2])')) ||
+        (course == 'zh-20270101' && question in ['q04','q08','q12','q16','q20','q24']) ||
+        (course == 'en-20270101' && question.matches('q(0[1-8]|1[1-4])'));
     }
     function weeklyMeta(course, row) {
       return weeklyQuestion(course,row.question) && row.createdAt is timestamp &&
@@ -204,7 +208,7 @@ service cloud.firestore {
     // Private English answer: exactly one of legacy/pressure ink or typed response.
     // Metadata and private answers remain separate and immutable to child devices.
     function weeklyTyped(course,row) {
-      return course in ['en-20261225','school-spelling'] &&
+      return course in ['en-20261225','en-20270101','school-spelling'] &&
         row.keys().hasAll(['owner','response']) && row.keys().hasOnly(['owner','response']) &&
         row.owner is string && row.owner == request.auth.uid &&
         row.response is string && row.response.size() >= 1 && row.response.size() <= 240 &&
